@@ -28,4 +28,14 @@ for (const f of ['js/pasang.js', 'pasang.html', 'README.md', 'js/app.js']) cek(!
 const { existsSync } = await import('node:fs'), sw = baca('sw.js'), isi = new Function(sw.slice(0, sw.indexOf('];', sw.indexOf('const ISI')) + 2) + '; return ISI;')();
 for (const f of isi) cek(f === './' || existsSync(new URL('../' + f, import.meta.url)), 'sw.js: ' + f + ' ada');
 for (const f of ['js/app.js', 'js/pasang.js', 'js/pemandangan.js', 'js/kabel.js', 'pasang.css', 'gaya.css', 'img/panduan/verif.webp']) cek(isi.includes(f), 'sw.js memuat ' + f);
+// Video: kabelnya sama dengan panduan, berkasnya lengkap, dan tidak ada kode pasang utuh.
+const C = (await import('../video/cerita.js')).default, teks = Object.values(C.kalimat).map((k) => k.teks).join(' ');
+cek(C.bab.length === 11 && C.bab.every((b, i) => b.z > b.a && (!i || Math.abs(b.a - C.bab[i - 1].z) < .1)) && Math.abs(C.bab.at(-1).z - C.lama) < .1, 'video: bab bersambung sampai akhir');
+for (const n of C.layar) cek(existsSync(new URL(`../video/layar/${n}.webp`, import.meta.url)), `video: layar ${n} ada`);
+for (const f of ['video.html', 'video/suara.mp3', 'video/sampul.jpg', 'video/pemutar.js', 'video/pemutar.css']) cek(existsSync(new URL('../' + f, import.meta.url)), f + ' ada');
+for (const f of ['video.html', 'video/cerita.js', 'video/adegan.js', 'video/rakitan.js', 'video/pemutar.js']) cek(!/\b([a-z0-9]{4}-){7}[a-z0-9]{4}\b/i.test(baca(f)), f + ': tidak memuat kode pasang utuh');
+const { KABEL, RAKIT } = await import('../video/rakitan.js');
+for (const k of [...kabelRelay(RAKIT), ...kabelBeban(RAKIT)]) cek(KABEL[k.id]?.dari === k.dari && KABEL[k.id]?.ke === k.ke, `video: kabel ${k.dari} ke ${k.ke} sama dengan panduan`);
+const henti = [...baca('video/pemutar.js').matchAll(/\['([\w-]+)', '[^']+'(?:, 1)?\]/g)].map((x) => x[1]).filter((x) => !/^\d/.test(x));
+cek(henti.length === 15, 'video: 15 langkah yang bisa dicoba'); for (const id of henti) cek(id in C.saat, `video: kejadian ${id} ada di cerita`);
 console.log(`${lolos} lolos, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

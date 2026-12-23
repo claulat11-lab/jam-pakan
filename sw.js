@@ -1,5 +1,5 @@
 // Utamakan versi terbaru dari internet, pakai simpanan kalau sedang offline.
-const NAMA = 'jam-pakan-2';
+const NAMA = 'jam-pakan-3';
 const ISI = ['./', 'index.html', 'gaya.css', 'manifest.webmanifest', 'js/app.js', 'js/pemandangan.js', 'js/kabel.js', 'js/pasang.js', 'pasang.html', 'pasang.css', 'js/simpanan.js', 'js/hewan.js', 'js/waktu.js', 'js/alat.js', 'js/pengingat.js', 'js/dokter.js', 'lib/paho-mqtt-min.js', 'lib/leaflet.js', 'lib/leaflet.css', 'data/dokter.json',
   'font/fredoka-latin-500-normal.woff2', 'font/fredoka-latin-600-normal.woff2', 'font/barlow-latin-400-normal.woff2', 'font/barlow-latin-500-normal.woff2', 'font/barlow-latin-600-normal.woff2',
   'img/ikon-192.png', ...['kucing', 'anjing', 'ayam', 'bebek', 'burung', 'ikan', 'kelinci', 'hamster', 'kambing', 'domba', 'sapi', 'kuda', 'kurakura', 'reptil', 'lainnya'].flatMap((j) => [`img/${j}.svg`, `img/lepas/${j}.svg`]),
@@ -9,6 +9,8 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => P
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/firmware/')) return;
+  // Suara video diminta sepotong-sepotong. Potongan tidak bisa disimpan, jadi langsung dari internet.
+  if (e.request.headers.has('range') || /\.(mp3|mp4)$/.test(u.pathname)) return;
   e.respondWith((async () => {
     const c = await caches.open(NAMA), simpanan = await c.match(e.request, { ignoreSearch: true });
     const jaringan = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });

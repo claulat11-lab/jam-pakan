@@ -4,6 +4,7 @@ Aplikasi web untuk mengatur makan, minum, dan vaksin hewan peliharaan atau terna
 
 Aplikasi: `https://claulat11-lab.github.io/jam-pakan/`
 Cara merakit alat: `https://claulat11-lab.github.io/jam-pakan/pasang.html`
+Video interaktif: `https://claulat11-lab.github.io/jam-pakan/video.html`
 
 ## Yang bisa dilakukan
 
@@ -49,9 +50,10 @@ Batasnya: siapa pun yang punya kode pasang bisa memerintah relaynya. Jangan bagi
 |---|---|
 | `js/` | Aplikasi. `waktu.js` menghitung jendela, `alat.js` berbicara dengan alat, `pengingat.js` mengurus ntfy dan kalender, `pemandangan.js` menggambar kandang |
 | `pasang.html` | Panduan pasang relay. Gambar kabelnya dibuat `js/kabel.js` |
+| `video.html`, `video/` | Video interaktif. `adegan.js` menggambar ceritanya, `pemutar.js` mengatur suara dan langkah yang bisa dicoba. Kabelnya dibaca dari `js/kabel.js`, sama seperti panduan |
 | `firmware/JamPakan/` | Firmware ESP32. `inti.h` berisi jadwal dan pengaman relay |
 | `firmware/bin/` | Firmware siap pasang yang dipakai `pasang.html` |
-| `uji/` | Tes inti firmware (`uji/jalankan.sh`), tes panduan kabel (`uji/uji_panduan.mjs`), tes kode kembar (`uji/uji_unik.mjs`), dan alat tiruan untuk mencoba tanpa ESP32 |
+| `uji/` | Tes inti firmware (`uji/jalankan.sh`), tes panduan kabel dan video (`uji/uji_panduan.mjs`), tes kode kembar (`uji/uji_unik.mjs`), dan alat tiruan untuk mencoba tanpa ESP32 |
 | `data/dokter.json` | Daftar dokter hewan |
 
 Kalau isi aplikasi diubah, naikkan angka pada `NAMA` di `sw.js`.
@@ -75,4 +77,5 @@ Belum diuji: ESP32, relay, dan WiFi sungguhan, pemasangan lewat USB, perantara M
 
 - Dokter hewan: [Overture Maps Foundation](https://overturemaps.org), rilis 2026-12-16 (CDLA Permissive 2.0 dan Apache 2.0), sudah disaring dan diringkas. Bisa ada tempat yang sudah tutup atau nomor yang berganti.
 - Peta: © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Narasi video: suara komputer dari [Supertonic 3](https://huggingface.co/supertone-oss-archive/supertonic-3) buatan Supertone (OpenRAIL-M). Musik dan efek suaranya dibuat sendiri dengan kode.
 - [Leaflet](https://leafletjs.com), [Eclipse Paho](https://eclipse.dev/paho/), [ESP Web Tools](https://esphome.github.io/esp-web-tools/), [ArduinoJson](https://arduinojson.org), serta huruf [Barlow](https://github.com/jpt/barlow) dan [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License).

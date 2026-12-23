@@ -290,5 +290,7 @@ input::-webkit-inner-spin-button{display:none}
  #kabar{bottom:24px}
 }
 .kolom{display:grid;gap:14px}
+.karung .tonton{display:block;width:max-content;max-width:100%;margin:6px auto -10px;color:inherit;font-weight:600;padding:12px 10px;text-align:center}
+.tautan{display:grid;justify-items:start}.tautan a{padding:11px 0}
 @media (min-width:920px){.kolom{gap:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

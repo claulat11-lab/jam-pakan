@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Jam Pakan: dari HP sampai pakan keluar</title>
+<meta name="description" content="Video interaktif 3,5 menit. Lihat cara Jam Pakan memberi makan hewan dari HP, dan coba sendiri menyambungkan ESP32 ke relay kabel demi kabel.">
+<meta name="theme-color" content="#0C211D">
+<meta property="og:title" content="Video interaktif Jam Pakan">
+<meta property="og:description" content="Beri makan hewan dari HP. Coba sendiri menyambungkan relaynya, kabel demi kabel.">
+<meta property="og:image" content="https://claulat11-lab.github.io/jam-pakan/video/sampul.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/ikon-192.png">
+<link rel="preload" href="font/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="video/pemutar.css">
+</head>
+<body>
+<header class="kepala"><a href="./" class="merek"><img src="img/ikon-192.png" alt="" width="36" height="36">Jam Pakan</a><nav aria-label="Halaman lain"><a href="./">Buka aplikasi</a><a href="pasang.html">Panduan pasang relay</a></nav></header>
+<main>
+<h1>Lihat cara kerjanya, lalu coba sendiri</h1>
+<section class="pemutar" id="pemutar" aria-label="Pemutar video interaktif">
+  <div class="dalam"><div class="panggung" id="panggung">
+    <canvas id="kanvas" width="1600" height="900" role="img" aria-label="Animasi Jam Pakan. Isinya ada di naskah di bawah video."></canvas>
+    <div class="awal" id="awal">
+      <h2 id="ts">Siapa hewanmu?</h2>
+      <div class="hewan" role="radiogroup" aria-labelledby="ts">
+        <label><input type="radio" name="hewan" value="kucing" checked><img src="img/kucing.svg" alt=""><span>Kucing</span></label>
+        <label><input type="radio" name="hewan" value="ayam"><img src="img/ayam.svg" alt=""><span>Ayam</span></label>
+        <label><input type="radio" name="hewan" value="kambing"><img src="img/kambing.svg" alt=""><span>Kambing</span></label>
+      </div>
+      <div class="mulai"><button type="button" class="tbl utama" data-m="praktik">Mulai dan coba sendiri</button><button type="button" class="tbl" data-m="tonton">Tonton saja</button></div>
+    </div>
+    <button type="button" class="besar" id="besar" hidden aria-label="Lanjutkan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg></button>
+    <div class="ajakan" id="ajakan" hidden><p id="teksAjakan" role="status"></p><button type="button" class="tbl" id="bantu">Lakukan untukku</button></div>
+    <div class="selesai" id="selesai" hidden><a class="tbl utama" href="./">Buka aplikasi</a><a class="tbl" href="pasang.html">Panduan pasang relay</a><button type="button" class="tbl" id="ulang">Ulangi dengan hewan lain</button></div>
+    <div class="muat" id="muat" hidden role="status">Memuat suara…</div>
+  </div>
+  <div class="kendali" id="kendali">
+    <button type="button" id="main" aria-label="Putar"></button>
+    <div class="geser"><div class="tanda" id="tanda" aria-hidden="true"></div><input type="range" id="geser" min="0" max="100" step="0.1" value="0" aria-label="Posisi video"></div>
+    <span class="waktu" id="waktu">0:00</span>
+    <button type="button" id="praktik" aria-pressed="true" aria-label="Berhenti di tiap langkah supaya bisa dicoba sendiri" title="Coba sendiri"></button>
+    <button type="button" id="cc" aria-pressed="true" aria-label="Teks di layar" title="Teks di layar"></button>
+    <button type="button" id="bisu" aria-pressed="false" aria-label="Matikan suara" title="Suara"></button>
+    <button type="button" id="penuh" aria-label="Layar penuh" title="Layar penuh"></button>
+  </div></div>
+</section>
+<p class="putar" id="putar">Lebih besar kalau layar penuh. Tekan tombol di pojok kanan bawah video.</p>
+<section class="bawah"><h2>Isi video</h2><ol class="bab" id="bab"></ol></section>
+<section class="bawah"><details><summary>Naskah lengkap</summary><div id="naskah"></div></details>
+<p class="ket">Layar HP di video diambil dari aplikasi aslinya dengan data contoh. Kode pasang dan nama klinik disamarkan. Naratornya suara komputer (Supertonic 3).</p></section>
+</main>
+<noscript>Video ini membutuhkan JavaScript.</noscript>
+<script type="module" src="video/pemutar.js"></script>
+</body>
+</html>
