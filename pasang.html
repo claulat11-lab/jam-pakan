@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cara merakit alat Jam Pakan</title>
+<meta name="description" content="Rakit ESP32 dan modul relay, lalu pasang firmware Jam Pakan langsung dari browser.">
+<link rel="icon" href="img/ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
+<style>
+main{max-width:680px;margin:0 auto;padding-bottom:60px}
+.gbr{background:var(--kertas);border-radius:18px;padding:14px}
+.gbr svg{width:100%;max-width:460px;height:auto;display:block;margin:auto}
+.gbr text{font:600 13px var(--badan);fill:var(--tinta)}
+.gbr .ket{fill:var(--redup);font-weight:500}
+.gbr rect{fill:var(--dasar);stroke:var(--garis);stroke-width:1.5}
+.gbr circle{fill:var(--tinta)}
+.gbr path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.k3{stroke:#D9731B}.k5{stroke:var(--bata)}.kg{stroke:var(--redup)}.ks{stroke:var(--air)}.kb{stroke:var(--daun)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--garis);vertical-align:top}
+th{font-weight:600}
+.poin{display:grid;gap:8px;padding-left:20px;list-style:disc}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">Kembali ke aplikasi</a></p>
+<h1>Merakit alat relay</h1>
+<p>Alat ini menerima perintah dari HP dan menyimpan jadwalnya sendiri. Kalau HP mati atau internet putus, pakan tetap keluar sesuai jadwal selama listriknya menyala.</p>
+
+<section class="sek"><h2>Yang perlu disiapkan</h2>
+<ul class="poin">
+<li>Papan <b>ESP32 biasa</b> (ESP32 DevKit). Jenis S2, S3, dan C3 tidak cocok dengan firmware ini.</li>
+<li>Modul relay 1, 2, atau 4 kanal.</li>
+<li>Adaptor USB 5 V, paling kecil 2 A, dan kabel USB yang bisa mengirim data.</li>
+<li>Motor pakan, pompa, atau kran listrik (solenoid) 12 V beserta adaptornya.</li>
+<li>Boleh ditambah tombol tekan atau sensor gerak HC-SR501.</li>
+</ul></section>
+
+<section class="sek"><h2>Sambungan kabel</h2>
+<div class="gbr"><svg viewBox="0 0 360 486" role="img" aria-labelledby="gj gd"><title id="gj">Sambungan ESP32, relay, adaptor, dan motor</title><desc id="gd">3V3 ke VCC, 5V ke JD-VCC, GND ke GND, GPIO 23, 22, 21, dan 19 ke IN1 sampai IN4. Kabel plus adaptor 12 volt lewat COM dan NO relay sebelum ke motor. Kabel minus langsung ke motor.</desc>
+<rect x="10" y="34" width="118" height="206" rx="12"/><rect x="232" y="34" width="118" height="206" rx="12"/><rect x="10" y="318" width="118" height="78" rx="12"/><rect x="232" y="398" width="118" height="76" rx="12"/>
+<text x="69" y="22" text-anchor="middle">ESP32</text><text x="291" y="22" text-anchor="middle">Modul relay</text>
+<path class="k3" d="M128 66H232"/><path class="k5" d="M128 91H232"/><path class="kg" d="M128 116H232"/><path class="ks" d="M128 141H232M128 166H232M128 191H232M128 216H232"/>
+<g text-anchor="end"><text x="118" y="71">3V3</text><text x="118" y="96">5V (VIN)</text><text x="118" y="121">GND</text><text x="118" y="146">GPIO 23</text><text x="118" y="171">GPIO 22</text><text x="118" y="196">GPIO 21</text><text x="118" y="221">GPIO 19</text></g>
+<text x="242" y="71">VCC</text><text x="242" y="96">JD-VCC</text><text x="242" y="121">GND</text><text x="242" y="146">IN1</text><text x="242" y="171">IN2</text><text x="242" y="196">IN3</text><text x="242" y="221">IN4</text>
+<path class="k5" d="M128 342H256V240"/><path class="kb" d="M306 240V398"/><path class="kg" d="M128 374H180V436H232"/>
+<text x="248" y="262" text-anchor="end">COM</text><text x="314" y="262">NO</text>
+<text x="22" y="347">Adaptor</text><text x="22" y="379">12 V</text><text x="118" y="347" text-anchor="end">+</text><text x="118" y="379" text-anchor="end">−</text>
+<text x="291" y="431" text-anchor="middle">Motor pakan</text><text x="291" y="451" text-anchor="middle">atau kran air</text>
+<g><circle cx="128" cy="66" r="4"/><circle cx="128" cy="91" r="4"/><circle cx="128" cy="116" r="4"/><circle cx="128" cy="141" r="4"/><circle cx="128" cy="166" r="4"/><circle cx="128" cy="191" r="4"/><circle cx="128" cy="216" r="4"/><circle cx="232" cy="66" r="4"/><circle cx="232" cy="91" r="4"/><circle cx="232" cy="116" r="4"/><circle cx="232" cy="141" r="4"/><circle cx="232" cy="166" r="4"/><circle cx="232" cy="191" r="4"/><circle cx="232" cy="216" r="4"/><circle cx="256" cy="240" r="4"/><circle cx="306" cy="240" r="4"/><circle cx="128" cy="342" r="4"/><circle cx="128" cy="374" r="4"/><circle cx="232" cy="436" r="4"/><circle cx="306" cy="398" r="4"/></g>
+</svg></div>
+<ul class="poin">
+<li>Cabut jumper <b>VCC dan JD-VCC</b> di modul relay sebelum menyambung seperti gambar. Kalau modulmu tidak punya JD-VCC, sambungkan VCC ke 5V. Kalau relaynya lalu tidak mau mati, ganti dengan modul relay 3,3 V.</li>
+<li>Pakai terminal <b>NO</b>, bukan NC, supaya motor mati saat listrik alat padam.</li>
+<li>Pasang dioda 1N4007 di kaki motor atau solenoid, garis putihnya di sisi plus, supaya alat tidak sering menyala ulang.</li>
+<li>Jangan menyambung listrik 220 V sendiri kalau belum terbiasa. Minta bantuan teknisi listrik, atau pakai perangkat 12 V.</li>
+</ul>
+<h3>Tombol dan sensor (boleh dilewati)</h3>
+<table><thead><tr><th>Untuk relay</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead><tbody><tr><th>Kaki pemicu</th><td>GPIO 32</td><td>GPIO 33</td><td>GPIO 25</td><td>GPIO 26</td></tr></tbody></table>
+<p class="kecil redup">Tombol: satu kaki ke GPIO, satu lagi ke GND. Sensor HC-SR501: OUT ke GPIO, VCC ke 5V, GND ke GND. Setelah itu pilih jenis pemicunya di jadwal, lewat aplikasi.</p></section>
+
+<section class="sek"><h2>Pasang firmware</h2>
+<ol class="urut">
+<li>Buka halaman ini di laptop memakai <b>Chrome</b> atau <b>Edge</b>, lalu colokkan ESP32 dengan kabel USB.</li>
+<li>Tekan tombol di bawah, pilih port USB-nya, lalu pilih <b>Install Jam Pakan</b>. Tunggu sampai selesai, sekitar 2 menit.
+<div style="margin-top:10px"><esp-web-install-button manifest="firmware/bin/manifest.json"><button slot="activate" class="tbl utama">Pasang firmware</button><p slot="unsupported" class="catatan">Browser ini tidak bisa memasang firmware. Buka halaman ini di Chrome atau Edge di laptop.</p><p slot="not-allowed" class="catatan">Buka halaman ini lewat alamat https supaya bisa memasang firmware.</p></esp-web-install-button></div></li>
+</ol>
+<p class="kecil redup">Port tidak muncul? Coba kabel lain, karena banyak kabel USB hanya untuk mengisi daya. Kalau masih tidak muncul, pasang driver CP210x atau CH340 sesuai cip di papanmu.</p></section>
+
+<section class="sek"><h2>Sambungkan ke WiFi dan aplikasi</h2>
+<ol class="urut">
+<li>Di aplikasi, buka tab <b>Alat</b>, tekan <b>Hubungkan alat</b>, salin kode pasangnya, lalu simpan.</li>
+<li>Lampu biru di ESP32 berkedip cepat. Sambungkan HP ke WiFi <b>JamPakan-…</b></li>
+<li>Buka <b>192.168.4.1</b> di browser HP. Pilih WiFi rumah (harus 2,4 GHz), isi kata sandinya, tempel kode pasang, lalu simpan.</li>
+<li>Kembalikan HP ke internet biasa dan buka aplikasi. Kalau statusnya sudah <b>Terhubung</b>, coba tombol <b>Tes</b> di tiap relay sebelum memasang pakan.</li>
+<li>Tekan <b>Kalibrasi</b> supaya lama relay dihitung dari porsi dan jumlah binatang.</li>
+</ol>
+<div class="catatan"><b>Arti lampu biru:</b> kedip cepat berarti menunggu setup, kedip pelan berarti sedang mencari internet, menyala terus berarti terhubung. Untuk mengganti WiFi, tahan tombol BOOT 3 detik.</div></section>
+
+<section class="sek"><h2>Sebelum ditinggal pergi</h2>
+<ul class="poin">
+<li>Coba dulu beberapa hari selagi kamu di rumah.</li>
+<li>Kalau listrik padam lalu menyala tanpa internet, alat tidak tahu jam berapa, jadi jadwal menunggu sampai internetnya kembali.</li>
+<li>Aplikasi tahu relay sudah menyala, tapi tidak tahu apakah pakannya habis atau macet. Minta seseorang mengecek kalau kamu pergi lebih dari sehari.</li>
+</ul></section>
+</main>
+<script type="module">
+ const n = document.querySelector('esp-web-install-button');
+ import('./lib/esp-web-tools/install-button.js').catch(() => { n.insertAdjacentHTML('afterend', '<p class="catatan">Pemasang firmware gagal dimuat. Muat ulang halaman ini.</p>'); });
+</script>
+</body>
+</html>

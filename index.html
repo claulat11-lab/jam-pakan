@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jam Pakan</title>
+<meta name="description" content="Jadwal makan, minum, dan vaksin hewan peliharaan. Bisa menyalakan relay pakan otomatis dari HP.">
+<meta name="theme-color" content="#E9EFE8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1F1B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jam Pakan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/ikon-192.png">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<link rel="preload" href="font/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<nav id="nav" aria-label="Menu utama"></nav>
+<main id="isi" tabindex="-1"></main>
+<dialog id="lembar" class="lembar"></dialog>
+<dialog id="ingat" class="lembar ingat"></dialog>
+<dialog id="tanya" class="lembar kecil"></dialog>
+<div id="kabar" role="status" aria-live="polite"></div>
+<noscript>Aplikasi ini membutuhkan JavaScript.</noscript>
+<script src="lib/paho-mqtt-min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
