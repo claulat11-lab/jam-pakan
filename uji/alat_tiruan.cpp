@@ -28,6 +28,7 @@ struct Pc : Mesin {
   int sinyal() override { return -58; }
   void balikRelay(bool b) override { low = b; }
   bool relayTerbalik() override { return low; }
+  std::string perangkat() override { return folder.size() > 8 ? folder.substr(folder.size() - 8) : folder; }
 } pc;
 Inti inti(pc);
 int main(int c, char **v) {

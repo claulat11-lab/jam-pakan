@@ -7,6 +7,8 @@ export const PERANTARA = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq
 const enc = new TextEncoder(), dec = new TextDecoder();
 const kunci = new Map(), sambungan = new Map(), menunggu = new Map();
 export const keadaan = new Map(); // id alat -> { st, terima, geser }
+const papan = new Map(); // id alat -> penanda papan ESP32 yang terakhir menjawab
+const jejak = new Map(); // pesan uji -> penanda papan yang membalasnya
 const pendengar = new Set();
 export const saatKabar = (f) => pendengar.add(f);
 const kabari = (jenis, id) => pendengar.forEach((f) => f(jenis, id));
@@ -87,13 +89,20 @@ async function masuk(topik, data) {
     if (lm && m.ts && lm.st.ts > m.ts) return;
     // Keadaan yang tersimpan di server bisa sudah lama. Hitung umurnya dari jam alat.
     const umur = m.ts ? Math.max(0, Date.now() + (a.geser || 0) - m.ts * 1000) : 0;
+    if (m.hw && umur < 60000) catatPapan(id, m.hw);
     keadaan.set(id, { st: m, terima: Date.now() - (umur > 20000 ? umur : 0) });
     catatKejadian(a, m); kabari('keadaan', id); sinkron(a);
-  } else if (menunggu.has(m.n)) {
+  } else {
+    if (m.hw) catatPapan(id, m.hw);
+    jejak.get(m.n)?.push(m.hw || '');
+    if (!menunggu.has(m.n)) return;
     if (m.t === 'cfg') { menunggu.get(m.n).cfg?.(m.cfg); }
     else menunggu.get(m.n).ack(m);
   }
 }
+function catatPapan(id, hw) { if (!papan.has(id)) papan.set(id, new Map()); papan.get(id).set(hw, Date.now()); }
+// Berapa papan ESP32 yang memakai kode yang sama dalam 2 menit terakhir.
+export const jumlahPapan = (a) => [...(papan.get(a.id)?.values() || [])].filter((t) => Date.now() - t < 120000).length;
 function catatKejadian(a, st) {
   let baru = 0;
   for (const [, j, kanal, ts, ms, s] of st.ev || []) {
@@ -127,6 +136,27 @@ export async function perintah(a, isi, { cfg = false, batas = 8000, ulang = true
   if (m.ok) return m;
   if (m.e === 'waktu' && ulang && m.ts) { a.geser = m.ts * 1000 - Date.now(); simpan(false); return perintah(a, isi, { cfg, batas, ulang: false }); }
   throw new GagalAlat(PESAN[m.e] || 'Alat menolak perintah (' + m.e + ').');
+}
+// Menguji langsung ke alat bahwa hanya kode ini yang bisa memerintahnya. Yang dikirim hanya sapaan, jadi relay tidak menyala.
+export async function verifikasi(a, lapor) {
+  const tunggu = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  const lempar = async (pemilik) => {
+    const n = acak(12), data = await bungkus(pemilik, 'cmd', { t: 'ping', n, ts: Math.floor((Date.now() + (a.geser || 0)) / 1000) }), siap = serverAlat(a).map((u) => sambungan.get(u)).filter((s) => s?.siap);
+    jejak.set(n, []);
+    for (const s of siap) { const p = new Paho.Message(data); p.destinationName = `jampakan/1/${a.id}/cmd`; p.qos = 1; try { s.klien.send(p); } catch { /* server lain masih ada */ } }
+    await tunggu(3000);
+    const b = jejak.get(n); jejak.delete(n);
+    return b;
+  };
+  await perintah(a, { t: 'ping' }); // sekaligus menyamakan jam dengan alat
+  const sah = await lempar(a); if (!sah.length) throw new GagalAlat('Alat tidak menjawab. Cek listrik dan WiFi alat, lalu ulangi.');
+  lapor('jawab', true);
+  const banyak = Math.max(new Set(sah).size, jumlahPapan(a)); lapor('sendiri', banyak === 1, banyak);
+  const asing = await lempar({ id: a.id, kode: kodeBaru() }); // alamat sama, kunci milik orang lain
+  const hidup = (await lempar(a)).length > 0; // diam harus berarti ditolak, bukan alatnya mati
+  if (!hidup) throw new GagalAlat('Alat terputus di tengah pengujian. Ulangi sebentar lagi.');
+  lapor('tolak', !asing.length);
+  return banyak === 1 && !asing.length;
 }
 export function sapa() { for (const a of D.alat) if (adaSambungan(a)) perintah(a, { t: 'ping' }).catch(() => kabari('keadaan', a.id)); }
 
@@ -190,5 +220,5 @@ function terimaSetelan(a, c) {
 }
 export function alatBaru(kode, nama) {
   const k = rapikan(kode);
-  return { id: k.slice(0, 8), kode: k, nama, off: -new Date().getTimezoneOffset(), rev: 0, terkirim: null, kanal: [1, 2, 3, 4].map(() => ({ nama: '', laju: 0 })) };
+  return { id: k.slice(0, 12), kode: k, nama, off: -new Date().getTimezoneOffset(), rev: 0, terkirim: null, kanal: [1, 2, 3, 4].map(() => ({ nama: '', laju: 0 })) };
 }

@@ -102,6 +102,18 @@ struct MesinEsp : pakan::Mesin {
   int sinyal() override { return WiFi.RSSI(); }
   void balikRelay(bool low) override { aktifLow = low; simpan.putBool("low", low); }
   bool relayTerbalik() override { return aktifLow; }
+  std::string perangkat() override {  // sidik dari nomor papan, bukan nomornya sendiri
+    static std::string p;
+    if (p.empty()) {
+      uint64_t mac = ESP.getEfuseMac();
+      uint8_t h[32];
+      char t[9];
+      mbedtls_sha256((const unsigned char *)&mac, sizeof mac, h, 0);
+      snprintf(t, sizeof t, "%02x%02x%02x%02x", h[0], h[1], h[2], h[3]);
+      p = t;
+    }
+    return p;
+  }
 } mesin;
 pakan::Inti inti(mesin);
 
@@ -203,6 +215,7 @@ static void simpanSetup() {
   std::string rapi = pakan::Inti::rapikanKode(k.c_str());
   if (!k.length() && !kode.length()) return halaman("Kode pasang belum diisi. Salin dari aplikasi, tab Alat.");
   if (k.length() && rapi.size() != 32) return halaman("Kode pasang harus 32 huruf dan angka. Coba salin ulang dari aplikasi.");
+  if (k.length() && !pakan::Inti::cukupAcak(rapi)) return halaman("Kode ini terlalu mudah ditebak. Pakai kode yang dibuat aplikasi, supaya tidak sama dengan milik orang lain.");
   if (b.length() && !b.startsWith("mqtts://") && !b.startsWith("mqtt://")) return halaman("Alamat MQTT harus diawali mqtts:// atau mqtt://");
   if (p.length() || s != ssid) simpan.putString("sandi", p);
   simpan.putString("ssid", s);

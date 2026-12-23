@@ -1,6 +1,7 @@
 // Dokter hewan terdekat. Datanya ikut di dalam aplikasi, jadi lokasi pengguna tidak dikirim ke mana pun.
 import { D, simpan } from './simpanan.js';
-const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+import { h } from './hewan.js';
+import { spanduk } from './pemandangan.js';
 const NAMA = { k: 'Klinik atau praktik', p: 'Puskeswan', r: 'Rumah sakit hewan', d: 'Dinas peternakan' };
 let data, kota, peta, lapis, banyak = 12;
 async function muatData() {
@@ -17,7 +18,7 @@ export function jarak(a, b) {
   return 12742 * Math.asin(Math.sqrt(x));
 }
 const km = (n) => (n < 1 ? Math.max(50, Math.round(n * 20) * 50) + ' m' : new Intl.NumberFormat('id-ID', { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n) + ' km');
-export const layarDokter = () => `<div class="kepala"><h1>Dokter hewan terdekat</h1></div>
+export const layarDokter = () => `${spanduk('dokter', 'Dokter hewan terdekat')}
  <section class="sek"><div class="baris rata"><button class="tbl utama" id="lok">Pakai lokasi saya</button><div style="flex:2 1 220px"><input id="kt" list="lk" placeholder="Atau ketik kota atau kabupaten" aria-label="Kota atau kabupaten" autocomplete="off"><datalist id="lk"></datalist></div></div><p id="dkS" class="kecil redup" role="status"></p></section>
  <div id="peta" hidden></div><section class="sek"><div id="dk"></div></section>
  <p class="kecil redup">Daftar berasal dari data terbuka terbitan Desember 2026, jadi belum tentu lengkap dan jam bukanya tidak ada. Telepon dulu sebelum berangkat. Sumber: Overture Maps Foundation, peta © kontributor OpenStreetMap.</p>`;

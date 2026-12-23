@@ -19,6 +19,10 @@ export const JENIS = {
   lainnya:  { nama: 'Lainnya', emoji: '🐾', tag: 'paw_prints', makan: 50, air: 200, jamMakan: [P(6, 7), P(17, 18)] },
 };
 
+// Warna pita kartu tiap jenis. Semuanya terang supaya tulisan gelap di atasnya terbaca.
+export const JENIS_WARNA = { kucing: '#9CD0EE', anjing: '#F8CE5E', ayam: '#A9D383', bebek: '#F6C0AB', burung: '#F8CE5E', ikan: '#94C3F6', kelinci: '#F7B9B4', hamster: '#93CFC0', kambing: '#CFDF95', domba: '#B6D4ED', sapi: '#A3D083', kuda: '#F6D684', kurakura: '#EBD29B', reptil: '#F5A683', lainnya: '#F3D27C' };
+export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 const cek = { nama: 'Cek kesehatan', ulang: 6, info: 'Pemeriksaan umum oleh dokter hewan.' };
 const rabies = { nama: 'Rabies', ulang: 12, info: 'Ada vaksin yang berlaku 1 tahun dan 3 tahun. Lihat buku vaksin, dan ikuti jadwal dinas kalau tinggal di daerah rabies.' };
 const cacing = { nama: 'Obat cacing', ulang: 3, info: 'Bukan vaksin, tapi biasa dicatat bersama. Jaraknya ditentukan dokter hewan.' };

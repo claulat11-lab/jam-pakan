@@ -12,7 +12,7 @@
 
 namespace pakan {
 
-static const char *const VERSI = "1.0.0";
+static const char *const VERSI = "1.1.0";
 static const int JML_KANAL = 4;
 static const int MAKS_JADWAL = 32;
 static const uint32_t MAKS_NYALA_MS = 10UL * 60UL * 1000UL;  // pengaman: sekali jalan paling lama 10 menit
@@ -49,6 +49,7 @@ struct Mesin {          // yang harus disediakan perangkat (ESP32 atau komputer 
   virtual int sinyal() { return 0; }
   virtual void balikRelay(bool) {}  // modul relay aktif LOW atau HIGH
   virtual bool relayTerbalik() { return true; }
+  virtual std::string perangkat() { return ""; }  // penanda papan, supaya dua alat berkode sama ketahuan
   virtual ~Mesin() {}
 };
 
@@ -82,7 +83,7 @@ class Inti {
  public:
   explicit Inti(Mesin &m) : m_(m) {}
 
-  // Kode pasang: 8 huruf pertama = nama alat, sisanya rahasia.
+  // Kode pasang: 12 huruf pertama = alamat alat, seluruhnya dipakai membuat kunci rahasia.
   static std::string rapikanKode(const std::string &k) {
     std::string o;
     for (char c : k) {
@@ -91,10 +92,16 @@ class Inti {
     }
     return o;
   }
+  // Kode karangan seperti 1111... bisa sama dengan milik orang lain. Kode dari aplikasi selalu lolos.
+  static bool cukupAcak(const std::string &k) {
+    std::string beda;
+    for (char c : k) if (beda.find(c) == std::string::npos) beda += c;
+    return beda.size() >= 10;
+  }
   bool pakaiKode(const std::string &mentah) {
     std::string k = rapikanKode(mentah);
-    if (k.size() != 32) return false;
-    id_ = k.substr(0, 8);
+    if (k.size() != 32 || !cukupAcak(k)) return false;
+    id_ = k.substr(0, 12);
     std::string b = "jampakan:" + k;
     mbedtls_sha256((const unsigned char *)b.data(), b.size(), kunci_, 0);
     return true;
@@ -473,6 +480,7 @@ class Inti {
   void balas(const std::string &nonce, bool ok, const char *e = "") {
     JsonDocument d;
     d["t"] = "ack"; d["n"] = nonce; d["ok"] = ok ? 1 : 0; d["ts"] = m_.epoch();
+    d["hw"] = m_.perangkat();
     if (*e) d["e"] = e;
     std::string s;
     serializeJson(d, s);
@@ -483,6 +491,7 @@ class Inti {
     kotor_ = false;
     JsonDocument d;
     d["t"] = "st"; d["ts"] = m_.epoch(); d["up"] = m_.milis() / 1000; d["rev"] = rev_; d["fw"] = VERSI;
+    d["hw"] = m_.perangkat();
     d["pau"] = jeda_ ? 1 : 0; d["inv"] = m_.relayTerbalik() ? 1 : 0; d["rssi"] = m_.sinyal(); d["jml"] = jadwal_.size();
     JsonArray c = d["ch"].to<JsonArray>();
     for (auto &k : kanal_) {

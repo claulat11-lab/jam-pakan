@@ -1,12 +1,12 @@
 import { D, muat, simpan, saatBerubah, acak, hewan, jadwal, alat, ekspor, impor, gagalSimpan } from './simpanan.js';
-import { JENIS, vaksinUntuk, tanpaVaksin } from './hewan.js';
+import { JENIS, vaksinUntuk, tanpaVaksin, h } from './hewan.js';
+import { kandang, spanduk, potong, warna, sapaan, hujan, BUTIR } from './pemandangan.js';
 import * as W from './waktu.js';
 import * as A from './alat.js';
 import * as P from './pengingat.js';
 import { layarDokter, pasangDokter } from './dokter.js';
 
 const $ = (s, e = document) => e.querySelector(s);
-export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const kapital = (s) => s[0].toUpperCase() + s.slice(1);
 const foto = (x, k = 'foto') => `<img class="${k}" src="${h(x.foto || 'img/' + x.jenis + '.svg')}" alt="${h(JENIS[x.jenis].nama)}">`;
 const ikon = {
@@ -16,6 +16,7 @@ const ikon = {
   dokter: '<path d="M12 21.500s7-6.300 7-11.800a7 7 0 10-14 0c0 5.500 7 11.800 7 11.800z"/><path d="M12 6.800v5.800M9.100 9.700h5.800"/>',
   alat: '<path d="M9 2.500v5M15 2.500v5M6 7.500h12v3.500a6 6 0 01-12 0zM12 17v4.500"/>',
 };
+const IK = { m: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18a9 8 0 01-18 0z"/><circle cx="8" cy="8.500" r="2"/><circle cx="12.500" cy="6.500" r="2"/><circle cx="16.500" cy="8.800" r="2"/></svg>', a: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c4 5 6.500 8.200 6.500 12a6.500 6.500 0 01-13 0c0-3.800 2.500-7 6.500-12z"/></svg>' };
 const TAB = [['hari', 'Hari ini'], ['hewan', 'Hewan'], ['vaksin', 'Vaksin'], ['dokter', 'Dokter'], ['alat', 'Alat']];
 let tab = 'hari';
 const sibuk = new Set();
@@ -57,19 +58,20 @@ async function beri(j, lewati) {
   P.sudahDiingatkan(j, w);
   if (!W.pakaiAlat(j)) return catatManual(j);
   const a = alat(j.alat), l = W.lama(j);
+  let rayakan = '';
   sibuk.add(j.id); gambar();
   try {
     if (A.terhubung(a) && A.belumTerkirim(a)) await A.sinkron(a); // jadwal yang baru disimpan harus sampai dulu
     await A.perintah(a, { t: 'feed', i: j.id, ms: Math.round(l.detik * 1000) });
-    kabar(`Relay ${j.kanal} menyala ${detik(l.detik)} untuk ${x.nama}.`);
+    kabar(`Relay ${j.kanal} menyala ${detik(l.detik)} untuk ${x.nama}.`); rayakan = j.jenis;
   } catch (e) {
     kabar(e.message, { galat: true, aksi: 'Catat manual', saat: () => catatManual(j) });
-  } finally { sibuk.delete(j.id); gambar(); }
+  } finally { sibuk.delete(j.id); gambar(); if (rayakan) rayakanMakan(j); }
 }
 function catatManual(j) {
   const x = hewan(j.hewan), ts = W.kini(), k = `${j.id}-${ts}-m`;
   if (W.pakaiAlat(j) && A.terhubung(alat(j.alat))) A.perintah(alat(j.alat), { t: 'mark', i: j.id }).catch(() => {});
-  D.riwayat.push({ k, j: j.id, h: j.hewan, t: j.jenis, ts, s: 'm' }); simpan();
+  D.riwayat.push({ k, j: j.id, h: j.hewan, t: j.jenis, ts, s: 'm' }); simpan(); rayakanMakan(j);
   kabar(`${x.nama} tercatat sudah diberi ${W.kata(j)}.`, W.pakaiAlat(j) ? {} : { aksi: 'Urungkan', saat: () => { D.riwayat = D.riwayat.filter((r) => r.k !== k); simpan(); } });
 }
 const detik = (n) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: n < 10 ? 1 : 0 }).format(n) + ' detik';
@@ -95,25 +97,32 @@ function statusJadwal(j) {
   if (kemarin >= 0 && kemarin < 6 * 3600 && (j.hari >> new Date(w.buka * 1000).getDay()) & 1) return sudah.length ? `<small class="ok">Sudah ${W.pukul(sudah.at(-1).ts)}</small>` : D.riwayat.length || W.pakaiAlat(j) ? '<small class="telat">Terlewat, belum tercatat</small>' : '<small>Jendela sudah lewat</small>';
   return n ? `<small>${W.otomatis(j) ? 'Otomatis, m' : 'M'}ulai ${W.selang(n.buka - W.kini())} lagi</small>` : '<small>Tidak ada hari yang dipilih</small>';
 }
+const pitaHewan = (x, tag, ket, tombol = '') => `<div class="pita-hewan" style="--c:${warna(x)}"><div><${tag}>${h(x.nama)}</${tag}><p>${ket}</p>${tombol}</div>${potong(x)}</div>`;
 function barisJadwal(j) {
   const k = W.kata(j), s = sibuk.has(j.id);
-  return `<div class="jd ${j.jenis}"><i></i><div><b>${kapital(k)} <span class="angka">${W.jam(j.mulai)}–${W.jam(j.selesai)}</span></b>${statusJadwal(j)}</div><button class="tbl sm ${k}" data-a="beri" data-id="${j.id}" ${s ? 'disabled' : ''} aria-label="Beri ${k} ${h(hewan(j.hewan).nama)}">${s ? 'Mengirim…' : 'Beri ' + k}</button></div>`;
+  return `<div class="jd ${j.jenis}"><i>${IK[j.jenis]}</i><div><b>${kapital(k)} <span class="angka">${W.jam(j.mulai)}–${W.jam(j.selesai)}</span></b>${statusJadwal(j)}</div><button class="tbl sm ${k}" data-a="beri" data-id="${j.id}" ${s ? 'disabled' : ''} aria-label="Beri ${k} ${h(hewan(j.hewan).nama)}">${s ? 'Mengirim…' : 'Beri ' + k}</button></div>`;
 }
+let pesta = { hewan: null, sampai: 0 };
+function rayakanMakan(j) { pesta = { hewan: j.hewan, sampai: Date.now() + 2400 }; if (tab === 'hari') { gambar(); hujan(j.jenis); setTimeout(gambar, 2450); } }
+const CONTOH = ['kucing', 'ayam', 'kambing', 'kelinci', 'burung'].map((jenis) => ({ jenis }));
 function utama() {
   const saat = W.kini(), L = D.jadwal.filter((j) => hewan(j.hewan));
   const buka = L.map((j) => ({ j, w: W.jendela(j) })).filter(({ j, w }) => w.terbuka && !W.otomatis(j) && !W.pemberian(j, w).length).sort((a, b) => a.w.tutup - b.w.tutup)[0];
   const nanti = L.map((j) => ({ j, w: W.berikutnya(j) })).filter((x) => x.w).sort((a, b) => a.w.buka - b.w.buka)[0];
-  const p = buka || nanti;
-  if (!p) return '';
+  // Yang sedang makan tampil di depan, walaupun kartunya sudah menunjukkan jadwal berikutnya.
+  const jalan = D.alat.filter((a) => A.terhubung(a)).flatMap((a) => A.keadaan.get(a.id).st.ch).filter((c) => c.on).map((c) => D.jadwal.find((q) => q.id === c.i)).find(Boolean), makan = jalan ? hewan(jalan.hewan) : Date.now() < pesta.sampai ? hewan(pesta.hewan) : null;
+  const p = buka || nanti, dasar = { judul: sapaan(), kanan: '<span class="jamkini" id="jamkini"></span>', L: D.hewan };
+  if (!p) return kandang({ ...dasar, sorot: makan || D.hewan[0], jenis: 'm', gelembung: makan ? 'Nyam nyam' : '', kartu: '<h2>Belum ada jadwal</h2><p>Tambahkan jadwal makan atau minum di bawah.</p>' });
   const { j, w } = p, x = hewan(j.hewan), k = W.kata(j);
-  return `<section class="karung ${j.jenis}"><p class="kapan">${buka ? `Sekarang waktunya ${k}` : `${kapital(k)} berikutnya, ${W.selang(w.buka - saat)} lagi`}</p><h1>${h(x.nama)}</h1><p><span class="besar">${W.jam(j.mulai)}–${W.jam(j.selesai)}</span><br>${x.jumlah} ekor, ${W.takar(W.porsi(j), j.jenis)}</p>${foto(x, '')}<div class="aksi">${buka ? `<button class="tbl penuh" data-a="beri" data-id="${j.id}" ${sibuk.has(j.id) ? 'disabled' : ''}>${sibuk.has(j.id) ? 'Mengirim ke alat…' : `Beri ${k} sekarang`}</button>` : `<p class="kecil">${W.otomatis(j) ? 'Alat akan menjalankannya sendiri.' : j.ingat ? 'Kamu akan diingatkan saat jendelanya dibuka.' : 'Pengingat untuk jadwal ini dimatikan.'}</p>`}</div></section>`;
+  return kandang({ ...dasar, sorot: makan || x, jenis: j.jenis, gelembung: makan ? 'Nyam nyam' : buka ? (j.jenis === 'a' ? 'Haus!' : 'Lapar!') : '',
+    kartu: `<div class="teks"><p class="kapan">${buka ? `Sekarang waktunya ${k}` : `${kapital(k)} berikutnya, ${W.selang(w.buka - saat)} lagi`}</p><h2>${h(x.nama)}</h2><p class="besar">${W.jam(j.mulai)}–${W.jam(j.selesai)}</p><p>${x.jumlah} ekor, ${W.takar(W.porsi(j), j.jenis)}</p></div><div class="aksi">${buka ? `<button class="tbl penuh" data-a="beri" data-id="${j.id}" ${sibuk.has(j.id) ? 'disabled' : ''}>${sibuk.has(j.id) ? 'Mengirim ke alat…' : `Beri ${k} sekarang`}</button>` : `<p class="kecil">${W.otomatis(j) ? 'Alat akan menjalankannya sendiri.' : j.ingat ? 'Kamu akan diingatkan saat jendelanya dibuka.' : 'Pengingat untuk jadwal ini dimatikan.'}</p>`}</div>` });
 }
 const SUMBER = { o: 'otomatis', h: 'dari HP', b: 'dari tombol', g: 'dari sensor', m: 'dicatat manual' };
 function layarHari() {
-  if (!D.hewan.length) return `<div class="kosong"><div class="rombongan">${['kucing', 'ayam', 'ikan', 'kambing', 'burung'].map((j) => `<img src="img/${j}.svg" alt="">`).join('')}</div><h1>Siapa yang mau diberi makan?</h1><p class="redup">Pilih jenis binatangnya dan isi jumlahnya. Jadwal makan dan minum langsung dibuatkan, lalu bisa kamu ubah.</p><button class="tbl utama" data-a="hewan-baru">Tambah hewan</button></div>`;
+  if (!D.hewan.length) return kandang({ judul: 'Jam Pakan', L: CONTOH, sorot: CONTOH[0], jenis: 'm', gelembung: 'Halo!', kartu: '<div class="teks"><h2>Siapa yang mau diberi makan?</h2><p>Pilih jenis binatangnya dan isi jumlahnya. Jadwal makan dan minum langsung dibuatkan, lalu bisa kamu ubah.</p></div><div class="aksi"><button class="tbl penuh" data-a="hewan-baru">Tambah hewan</button></div>' });
   const awal = new Date().setHours(0, 0, 0, 0) / 1000, r = D.riwayat.filter((x) => x.ts >= awal && hewan(x.h)).slice(-12).reverse();
-  return `<div class="kepala"><h1>Hari ini</h1><span class="jamkini" id="jamkini"></span></div>${kabarAlat()}${utama()}${kabarVaksin()}
-  <section class="sek"><h2>Hewanmu</h2><div class="kolom">${D.hewan.map((x) => { const js = D.jadwal.filter((j) => j.hewan === x.id).sort((a, b) => a.mulai - b.mulai); return `<article class="kartu"><div class="kh">${foto(x)}<div><h3>${h(x.nama)}</h3><p class="redup kecil">${x.jumlah} ekor</p></div></div>${js.length ? pita(x) + '<div>' + js.map(barisJadwal).join('') + '</div>' : `<p class="redup">Belum ada jadwal.</p><button class="tbl sm" data-a="jadwal-baru" data-h="${x.id}">Tambah jadwal</button>`}</article>`; }).join('')}</div></section>
+  return `${utama()}${kabarAlat()}${kabarVaksin()}
+  <section class="sek"><h2>Hewanmu</h2><div class="kolom">${D.hewan.map((x) => { const js = D.jadwal.filter((j) => j.hewan === x.id).sort((a, b) => a.mulai - b.mulai); return `<article class="kartu hewan">${pitaHewan(x, 'h3', `${x.jumlah} ekor`)}${js.length ? pita(x) + '<div>' + js.map(barisJadwal).join('') + '</div>' : `<p class="redup">Belum ada jadwal.</p><button class="tbl sm" data-a="jadwal-baru" data-h="${x.id}">Tambah jadwal</button>`}</article>`; }).join('')}</div></section>
   ${r.length ? `<section class="sek"><h2>Riwayat hari ini</h2><ul class="riwayat">${r.map((x) => `<li><span>${h(hewan(x.h).nama)} ${x.t === 'a' ? 'minum' : 'makan'}, <span class="redup">${SUMBER[x.s] || ''}</span></span><time>${W.pukul(x.ts)}</time></li>`).join('')}</ul></section>` : ''}`;
 }
 function kabarVaksin() {
@@ -127,18 +136,19 @@ function kabarAlat() {
   for (const a of D.alat) {
     const k = A.keadaan.get(a.id);
     if (A.bentrok.has(a.id)) o += `<div class="pita-kabar perhatian"><span>Jadwal di ${h(a.nama)} diubah dari HP lain.</span><span class="baris"><button class="tbl sm" data-a="ambil" data-id="${a.id}">Pakai yang di alat</button><button class="tbl sm" data-a="kirim" data-id="${a.id}">Pakai yang di HP ini</button></span></div>`;
+    if (A.jumlahPapan(a) > 1) o += `<div class="pita-kabar perhatian"><span>Ada ${A.jumlahPapan(a)} ESP32 memakai kode ${h(a.nama)} yang sama, jadi relaynya menyala bersamaan.</span><button class="tbl sm" data-a="verif" data-id="${a.id}">Cara memperbaiki</button></div>`;
     if (!k || !A.terhubung(a)) continue;
     const on = k.st.ch.map((c, i) => c.on && i + 1).filter(Boolean);
     if (k.st.pau) o += `<div class="pita-kabar perhatian"><span>${h(a.nama)} dijeda. Jadwal otomatis tidak jalan.</span><button class="tbl sm" data-a="lanjut" data-id="${a.id}">Lanjutkan</button></div>`;
-    if (on.length) o += `<div class="pita-kabar jalan"><span class="status"><i class="lampu on"></i>Relay ${on.join(', ')} menyala<span class="sisa angka" data-id="${a.id}"></span></span><button class="tbl sm" data-a="stop" data-id="${a.id}">Hentikan</button></div>`;
+    if (on.length) o += `<div class="pita-kabar jalan"><span class="status"><i class="lampu on"></i><span>Relay ${on.join(', ')} menyala<span class="sisa angka" data-id="${a.id}"></span></span></span><button class="tbl sm" data-a="stop" data-id="${a.id}">Hentikan</button></div>`;
   }
   return o;
 }
 
 // ---------- tab Hewan ----------
-const layarHewan = () => D.hewan.length ? `<div class="kepala"><h1>Hewan</h1><button class="tbl utama" data-a="hewan-baru">Tambah hewan</button></div><div class="kolom">${D.hewan.map((x) => {
+const layarHewan = () => D.hewan.length ? `${spanduk('hewan', 'Hewan', D.hewan, '<button class="tbl utama" data-a="hewan-baru">Tambah hewan</button>')}<div class="kolom">${D.hewan.map((x) => {
   const js = D.jadwal.filter((j) => j.hewan === x.id).sort((a, b) => a.jenis.localeCompare(b.jenis) * -1 || a.mulai - b.mulai);
-  return `<article class="kartu"><div class="kh">${foto(x)}<div><h2>${h(x.nama)}</h2><p class="redup kecil">${JENIS[x.jenis].nama}, ${x.jumlah} ekor</p></div><button class="tbl sm" data-a="hewan-ubah" data-id="${x.id}" aria-label="Ubah ${h(x.nama)}">Ubah</button></div><div>${js.map((j) => `<div class="jd ${j.jenis}"><i></i><div><b>${kapital(W.kata(j))} <span class="angka">${W.jam(j.mulai)}–${W.jam(j.selesai)}</span></b><small>${W.hariKe(j.hari)}. ${caraKata(j)}</small></div><button class="tbl sm" data-a="jadwal-ubah" data-id="${j.id}" aria-label="Ubah jadwal ${W.kata(j)} ${W.jam(j.mulai)}">Ubah</button></div>`).join('')}</div><button class="tbl sm" data-a="jadwal-baru" data-h="${x.id}">Tambah jadwal</button></article>`;
+  return `<article class="kartu hewan">${pitaHewan(x, 'h2', `${JENIS[x.jenis].nama}, ${x.jumlah} ekor`, `<button class="tbl sm" data-a="hewan-ubah" data-id="${x.id}" aria-label="Ubah ${h(x.nama)}">Ubah</button>`)}<div>${js.map((j) => `<div class="jd ${j.jenis}"><i>${IK[j.jenis]}</i><div><b>${kapital(W.kata(j))} <span class="angka">${W.jam(j.mulai)}–${W.jam(j.selesai)}</span></b><small>${W.hariKe(j.hari)}. ${caraKata(j)}</small></div><button class="tbl sm" data-a="jadwal-ubah" data-id="${j.id}" aria-label="Ubah jadwal ${W.kata(j)} ${W.jam(j.mulai)}">Ubah</button></div>`).join('')}</div><button class="tbl sm" data-a="jadwal-baru" data-h="${x.id}">Tambah jadwal</button></article>`;
 }).join('')}</div>` : layarHari();
 function caraKata(j) {
   const r = W.pakaiAlat(j) ? `relay ${j.kanal}` : '';
@@ -206,6 +216,8 @@ function formJadwal(j, baru) {
     if (n.alat && W.lama(n).terpotong) return 'Porsinya butuh relay menyala lebih dari 10 menit. Kecilkan porsinya, atau bagi jadi beberapa kali beri.';
     const tabrak = n.alat && D.jadwal.find((q) => q.id !== j.id && q.alat === n.alat && q.kanal === n.kanal && (q.hewan !== n.hewan || q.jenis !== n.jenis) && (q.tiap === 0 && q.cara === 'k' || n.tiap === 0 && n.cara === 'k'));
     if (tabrak) return `Relay ini dipakai ${hewan(tabrak.hewan)?.nama} ${W.kata(tabrak)} dan salah satunya menyala terus. Pilih relay lain.`;
+    const sama = n.alat && D.jadwal.find((q) => q.id !== j.id && q.alat === n.alat && q.kanal === n.kanal && hewan(q.hewan) && (q.hewan !== n.hewan || q.jenis !== n.jenis));
+    if (sama && f.dataset.yakin !== n.alat + n.kanal) { f.dataset.yakin = n.alat + n.kanal; return `Relay ${n.kanal} juga dipakai untuk ${W.kata(sama)} ${hewan(sama.hewan).nama}. Pilih relay lain, atau tekan Simpan sekali lagi kalau wadahnya memang sama.`; }
     if (baru) D.jadwal.push(n); else Object.assign(j, n);
     const w = W.jendela(n); if (w.terbuka) P.sudahDiingatkan(n, w);
     simpan(); tutup();
@@ -235,7 +247,7 @@ function layarVaksin() {
     const kt = s === null ? 'Selesai' : s < 0 ? `Terlambat ${-s} hari` : s === 0 ? 'Hari ini' : s === 1 ? 'Besok' : `${s} hari lagi`;
     return `<article class="kartu ${s !== null && s < 0 ? 'lewat' : ''}"><div class="vk"><div class="tgl">${x.tgl ? `<b>${Number(x.tgl.slice(8))}</b><span>${W.tanggal(x.tgl, { month: 'short', year: 'numeric' })}</span>` : foto(hw, 'foto s')}</div><div class="kh"><div><h3>${h(x.nama)}</h3><p class="kecil redup">${h(hw.nama)}${x.untuk ? ', ' + h(x.untuk) : ''}</p><p class="kecil"><span class="kapan">${kt}</span>${akhir ? `<span class="redup">, terakhir ${W.tanggal(akhir, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}</p></div>${x.tgl ? foto(hw, 'foto s') : ''}</div><div class="baris">${x.tgl ? `<button class="tbl sm utama" data-a="vaksin-sudah" data-id="${x.id}">Sudah diberikan</button>` : ''}<button class="tbl sm" data-a="vaksin-ubah" data-id="${x.id}">Ubah</button></div></div></article>`;
   };
-  return `<div class="kepala"><h1>Vaksin</h1>${D.hewan.length ? '<button class="tbl utama" data-a="vaksin-baru">Tambah vaksin</button>' : ''}</div>
+  return `${spanduk('vaksin', 'Vaksin', v.length ? [hewan(v[0].hewan)] : D.hewan, D.hewan.length ? '<button class="tbl utama" data-a="vaksin-baru">Tambah vaksin</button>' : '')}
   ${!D.hewan.length ? '<p class="redup">Tambahkan hewan dulu, lalu jadwal vaksinnya bisa dicatat di sini.</p><button class="tbl utama" data-a="hewan-baru">Tambah hewan</button>' : v.length ? `<div class="kolom">${v.map(kartu).join('')}</div><button class="tbl" data-a="kal-vaksin">Masukkan ke kalender HP</button>` : `<div class="kosong"><div class="rombongan">${D.hewan.slice(0, 5).map((x) => foto(x, '')).join('')}</div><h2>Belum ada jadwal vaksin</h2><p class="redup">Lihat buku vaksinnya, lalu catat tanggal berikutnya. Setelah itu bisa dimasukkan ke kalender HP supaya diingatkan seminggu dan sehari sebelumnya.</p></div>`}
   <p class="catatan">Jadwal pastinya ditentukan dokter hewan atau dinas peternakan, karena tergantung umur, merek vaksin, dan daerahmu. <a href="#dokter" data-a="tab" data-t="dokter">Cari dokter hewan terdekat</a></p>`;
 }
@@ -278,9 +290,9 @@ function vaksinSudah(v) {
 // ---------- tab Alat ----------
 function layarAlat() {
   const S = D.setel, notif = 'Notification' in window ? Notification.permission : 'tidak ada';
-  return `<div class="kepala"><h1>Alat dan pengingat</h1></div>${kabarAlat()}
+  return `${spanduk('alat', 'Alat dan pengingat')}${kabarAlat()}
   <section class="sek"><header><h2>Alat relay</h2>${D.alat.length ? '<button class="tbl sm" data-a="alat-baru">Tambah alat</button>' : ''}</header>
-  ${D.alat.length ? `<div class="kolom">${D.alat.map(kartuAlat).join('')}</div>` : `<div class="kartu"><p>Hubungkan papan ESP32 dengan modul relay supaya pakan dan air bisa keluar dari perintah HP atau otomatis sesuai jadwal. Tanpa alat pun, pengingatnya tetap jalan.</p><div class="baris rata"><button class="tbl utama" data-a="alat-baru">Hubungkan alat</button><a class="tbl" href="pasang.html">Cara merakit alat</a></div></div>`}</section>
+  ${D.alat.length ? `<div class="kolom">${D.alat.map(kartuAlat).join('')}</div><a href="pasang.html">Panduan pasang relay langkah demi langkah</a>` : `<div class="kartu"><p>Hubungkan papan ESP32 dengan modul relay supaya pakan dan air bisa keluar dari perintah HP atau otomatis sesuai jadwal. Tanpa alat pun, pengingatnya tetap jalan.</p><div class="baris rata"><button class="tbl utama" data-a="alat-baru">Hubungkan alat</button><a class="tbl" href="pasang.html">Panduan pasang relay</a></div></div>`}</section>
   <section class="sek"><h2>Pengingat di HP</h2><div class="kartu"><div>
    <div class="setel"><div><b>Saat aplikasi terbuka</b><p class="kecil redup">${notif === 'granted' ? 'Notifikasi sudah diizinkan.' : notif === 'denied' ? 'Notifikasi ditolak. Nyalakan lagi dari pengaturan browser atau HP.' : notif === 'default' ? 'Muncul di layar bersama gambar hewannya. Izinkan notifikasi supaya terlihat walaupun kamu sedang di aplikasi lain.' : 'Muncul di layar aplikasi. Di iPhone, pasang dulu ke Layar Utama kalau ingin notifikasi.'}</p></div>${notif === 'default' ? '<button class="tbl sm" data-a="izin">Izinkan notifikasi</button>' : ''}</div>
    <div class="setel"><div><b>Saat aplikasi tertutup</b><p class="kecil redup">${S.ntfy ? `Dikirim lewat aplikasi ntfy.${S.ntfyGalat ? ' <span class="salah">Terakhir gagal terkirim, akan dicoba lagi.</span>' : ''}` : 'Lewat aplikasi gratis ntfy, lengkap dengan gambar hewannya. Tidak perlu akun.'}</p></div><button class="tbl sm ${S.ntfy ? '' : 'utama'}" data-a="ntfy">${S.ntfy ? 'Atur ntfy' : 'Nyalakan'}</button></div>
@@ -293,20 +305,92 @@ function kartuAlat(a) {
   const k = A.keadaan.get(a.id), on = A.terhubung(a), st = k?.st;
   const status = on ? 'Terhubung' : !A.adaSambungan(a) ? 'HP sedang menyambung…' : k ? `Terputus, terakhir ${W.selang((Date.now() - k.terima) / 1000)} lalu` : 'Belum pernah terhubung';
   return `<article class="kartu"><div class="kh"><i class="lampu ${on ? 'on' : ''}"></i><div><h3>${h(a.nama)}</h3><p class="kecil redup">${status}${on && st.rssi ? `, sinyal ${st.rssi > -67 ? 'kuat' : st.rssi > -78 ? 'sedang' : 'lemah'}` : ''}</p></div><button class="tbl sm" data-a="alat-atur" data-id="${a.id}">Atur</button></div>
+  ${on ? langkahAlat(a) : k || !A.adaSambungan(a) ? '' : '<p class="catatan">Belum terhubung? <a href="pasang.html#wifi">Ikuti langkah sambung WiFi</a></p>'}
   ${on && !st.ts ? '<p class="catatan">Alat belum mendapat jam dari internet, jadi jadwal belum jalan.</p>' : ''}${on && A.belumTerkirim(a) && !A.bentrok.has(a.id) ? `<p class="catatan">${a.galat ? h(a.galat) + ' ' : ''}Ada perubahan jadwal yang sedang dikirim ke alat.</p>` : ''}
   <div>${a.kanal.map((c, i) => { const j = D.jadwal.filter((q) => q.alat === a.id && q.kanal === i + 1), nama = [...new Set(j.map((q) => `${hewan(q.hewan)?.nama} ${W.kata(q)}`))].join(', '), nyala = on && st.ch[i]?.on; return `<div class="kanal"><i class="lampu ${nyala ? 'on' : ''}" role="img" aria-label="${nyala ? 'Menyala' : 'Mati'}"></i><div><b>Relay ${i + 1}</b><p class="kecil redup">${h(nama || 'Belum dipakai')}${c.laju ? `, ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(c.laju)} per detik` : ''}</p></div><span class="baris"><button class="tbl sm" data-a="tes" data-id="${a.id}" data-k="${i + 1}" ${on ? '' : 'disabled'} aria-label="Tes relay ${i + 1}">Tes</button><button class="tbl sm" data-a="kalibrasi" data-id="${a.id}" data-k="${i + 1}" ${on ? '' : 'disabled'} aria-label="Kalibrasi relay ${i + 1}">Kalibrasi</button></span></div>`; }).join('')}</div>
+  <div class="milik ${a.verif?.ok ? 'ok' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6z"/><path d="M8.300 12l2.600 2.600 4.800-5"/></svg><div><b>${a.verif?.ok ? 'Relay ini hanya milikmu' : 'Belum diverifikasi'}</b><p class="kecil redup">${a.verif?.ok ? `Terverifikasi ${W.tanggal(new Date(a.verif.ts), { day: 'numeric', month: 'short', year: 'numeric' })}, alamat ${a.id.slice(0, 4)}…` : 'Cek bahwa relaynya tidak bisa bertabrakan dengan pengguna lain.'}</p></div><button class="tbl sm" data-a="verif" data-id="${a.id}" ${on ? '' : 'disabled'} aria-label="Verifikasi ${h(a.nama)}">${a.verif?.ok ? 'Ulangi' : 'Verifikasi'}</button></div>
   <div class="baris rata">${on && st.pau ? `<button class="tbl utama" data-a="lanjut" data-id="${a.id}">Lanjutkan otomatis</button>` : `<button class="tbl bahaya" data-a="stop" data-id="${a.id}" ${on ? '' : 'disabled'}>Hentikan semua relay</button>`}</div></article>`;
+}
+// Urutan setelah alat terhubung: cek relay, kalibrasi, lalu pasang ke jadwal.
+const KAKI = [23, 22, 21, 19]; // sama dengan KAKI_RELAY di firmware
+const dipakai = (a, kn) => D.jadwal.some((j) => j.alat === a.id && j.kanal === kn);
+function langkahAlat(a) {
+  const ke = (f) => a.kanal.findIndex(f) + 1, cek = ke((c) => c.cek), ukur = ke((c) => c.laju), pakai = [1, 2, 3, 4].find((n) => dipakai(a, n));
+  const L = [['Cek relay', cek, 'cek', 1, 'Pastikan relaynya menyala dan mati dengan benar sebelum motornya disambung.', 'relay', 'Lihat gambar kabelnya'], ['Verifikasi', a.verif?.ok, 'verif', 1, 'Buktikan bahwa relay ini hanya bisa diperintah olehmu, bukan oleh pengguna lain.', 'kunci', 'Cara kerjanya'], ['Kalibrasi', ukur, 'kalibrasi', cek || 1, 'Sambungkan motor, pompa, atau kran, lalu ukur berapa yang keluar dalam 5 detik.', 'motor', 'Lihat gambar kabelnya'], ['Jadwal', pakai, 'pasangkan', ukur || cek || 1, 'Pilih hewan yang dilayani relay ini, dan mau otomatis atau tunggu perintah.', 'jadwal', 'Lihat caranya']];
+  const n = L.findIndex((x) => !x[1]);
+  if (n < 0 || a.pandu === false) return '';
+  return `<div class="pandu"><ol>${L.map((x, i) => `<li class="${x[1] ? 'sudah' : i === n ? 'kini' : ''}">${x[0]}</li>`).join('')}</ol><p class="kecil">${L[n][4]} <a href="pasang.html#${L[n][5]}">${L[n][6]}</a></p><div class="baris"><button class="tbl utama" data-a="${L[n][2]}" data-id="${a.id}" data-k="${L[n][3]}">${L[n][2] === 'pasangkan' ? 'Pasang ke jadwal' : L[n][2] === 'verif' ? 'Verifikasi sekarang' : L[n][0]}</button><button class="tbl polos" data-a="pandu-tutup" data-id="${a.id}">Sembunyikan</button></div></div>`;
+}
+function cekRelay(a, kn) {
+  let inv = !!A.keadaan.get(a.id)?.st.inv;
+  lembar(`<div class="badan">${atas(`Cek relay ${kn}`)}<ol class="urut"><li>Cabut dulu adaptor motor, pompa, atau kran. Cukup ESP32 dan modul relay yang menyala.</li><li>Lihat lampu kecil relay ${kn} di modulnya, lalu tekan tombol ini.<br><button class="tbl utama" id="cj" style="margin-top:8px">Nyalakan 2 detik</button></li><li>Apa yang terjadi?<div class="jawab" id="cq">${[['ya', 'Bunyi klik, menyala 2 detik, lalu mati'], ['balik', 'Terbalik: tadinya menyala, lalu mati 2 detik'], ['terus', 'Menyala terus, tidak berubah'], ['diam', 'Tidak terjadi apa-apa']].map(([v, t]) => `<button data-j="${v}" disabled>${t}</button>`).join('')}</div></li></ol><div id="ch" role="status"></div></div>`);
+  const d = $('#lembar'), tombol = d.querySelectorAll('#cq button'), hasil = (html) => { $('#ch', d).innerHTML = html; $('#ch', d).scrollIntoView({ block: 'end', behavior: 'smooth' }); };
+  const buka = (v) => tombol.forEach((b) => { b.disabled = !v; b.removeAttribute('aria-pressed'); });
+  const TIPS = {
+    diam: `<li>Lampu relay tetap mati? Cek kabel <b>GND</b> dan <b>VCC</b>, lalu kabel <b>IN${kn}</b> harus ke <b>GPIO ${KAKI[kn - 1]}</b> (tulisan D${KAKI[kn - 1]}).</li><li>Lampunya menyala tapi tidak ada bunyi klik? Relay belum dapat 5 V. Cek kabel <b>VIN ke JD-VCC</b>.</li>`,
+    terus: '<li>Modul relaynya 5 V dan tidak bisa membaca sinyal 3,3 V dari ESP32.</li><li>Kalau ada jumper <b>H/L</b>, pindahkan ke <b>H</b>, lalu cek lagi dan pilih "Terbalik" kalau perlu.</li><li>Kalau ada jumper <b>JD-VCC</b>, cabut jumpernya dan sambungkan VCC ke <b>3V3</b>.</li>',
+  };
+  $('#cj', d).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; const ok = await coba(a, { t: 'run', c: kn, ms: 2000 }, `Relay ${kn} menyala 2 detik.`); if (ok) { $('#ch', d).innerHTML = ''; buka(true); } setTimeout(() => { b.disabled = false; b.textContent = 'Nyalakan lagi'; }, ok ? 2200 : 0); };
+  tombol.forEach((b) => { b.onclick = async () => {
+    const v = b.dataset.j;
+    if (v === 'balik') {
+      buka(false);
+      if (!(await coba(a, { t: 'inv', v: inv ? 0 : 1 }))) return buka(true);
+      inv = !inv; a.kanal.forEach((c) => { delete c.cek; }); simpan();
+      return hasil('<p class="catatan"><b>Sudah dibalik.</b> Sekarang tekan <b>Nyalakan lagi</b> untuk memastikan relaynya mati saat tidak dipakai.</p>');
+    }
+    tombol.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    if (v !== 'ya') return hasil(`<div class="catatan"><ul class="tips">${TIPS[v]}<li><a href="pasang.html#masalah" target="_blank">Buka daftar masalah lengkap</a></li></ul></div>`);
+    a.kanal[kn - 1].cek = true; simpan();
+    hasil(`<div class="isian"><p class="catatan"><b>Relay ${kn} siap.</b> Cabut listrik ESP32 dulu, baru sambungkan motor, pompa, atau krannya.</p><div class="baris rata">${kn < 4 ? `<button class="tbl" data-a="cek" data-id="${a.id}" data-k="${kn + 1}">Cek relay ${kn + 1}</button>` : ''}<a class="tbl utama" href="pasang.html#motor">Cara sambung motor</a></div></div>`);
+  }; });
+}
+const pemakaiRelay = (a, kn) => [...new Set(D.jadwal.filter((j) => j.alat === a.id && j.kanal === kn && hewan(j.hewan)).map((j) => `${W.kata(j)} ${hewan(j.hewan).nama}`))];
+async function verifRelay(a) {
+  const ganda = [1, 2, 3, 4].map((n) => [n, pemakaiRelay(a, n)]).filter(([, p]) => p.length > 1);
+  const L = [['jawab', 'Alat menjawab kode pasangmu'], ['sendiri', 'Hanya satu ESP32 yang memakai kode ini'], ['tolak', 'Perintah dari kunci orang lain ditolak'], ['pakai', 'Relay tidak dipakai ganda di jadwalmu']];
+  lembar(`<div class="badan">${atas('Verifikasi relay')}<p>Aplikasi ini dipakai banyak orang lewat server yang sama. Tes ini menguji langsung ke alatmu, tanpa menyalakan relay.</p><ul class="uji" aria-live="polite">${L.map(([k, t]) => `<li data-u="${k}"><i></i><span>${t}<small></small></span></li>`).join('')}</ul><div id="vh"></div>
+   <details class="soal"><summary>Kenapa tidak bisa bertabrakan?</summary><ul class="tips"><li>Tiap alat punya kode acak 32 huruf dan angka. Dari situ dibuat alamat dan kunci rahasianya sendiri.</li><li>Kalaupun ada sejuta alat, peluang dua alat punya alamat yang sama hanya sekitar 1 banding 2,3 juta.</li><li>Kalau alamatnya kebetulan sama pun, kuncinya tetap berbeda. Perintah orang lain tidak terbaca oleh ESP32-mu, jadi relaynya tidak bergerak.</li><li>Yang bisa memerintah relaymu hanya orang yang kamu beri kode pasang.</li></ul></details></div>`);
+  const d = $('#lembar'), isi = (k, ok, ket = '') => { const e = $(`[data-u=${k}]`, d); if (!e) return; e.className = ok ? 'ok' : 'gagal'; $('small', e).textContent = ket; const n = e.nextElementSibling; if (n && !n.className) n.className = 'jalan'; }, akhir = (html) => { const e = $('#vh', d); if (e) e.innerHTML = html; };
+  $('[data-u=jawab]', d).className = 'jalan';
+  try {
+    const sah = await A.verifikasi(a, (k, ok, n) => isi(k, ok, ok ? '' : k === 'sendiri' ? `${n} ESP32 memakai kode yang sama, jadi relaynya menyala bersamaan. Tahan tombol BOOT 3 detik di salah satunya, lalu isi kode baru dari Tambah alat.` : 'Alat menerima perintah asing. Pasang ulang programnya dari panduan, lalu ulangi tes ini.'));
+    isi('pakai', !ganda.length, ganda.map(([n, p]) => `Relay ${n} dipakai untuk ${p.join(' dan ')}. Biarkan kalau wadahnya memang sama. Kalau bukan, ganti relaynya di tab Hewan.`).join(' '));
+    if (ganda.length) $('[data-u=pakai]', d)?.classList.replace('gagal', 'info');
+    a.verif = { ts: Date.now(), ok: sah }; simpan();
+    akhir(sah ? '<p class="catatan"><b>Aman.</b> Relay di alat ini hanya bisa diperintah dengan kode pasangmu.</p>' : `<button class="tbl utama penuh" data-a="verif" data-id="${a.id}">Ulangi verifikasi</button>`);
+  } catch (e) { d.querySelectorAll('.uji .jalan').forEach((x) => { x.className = ''; }); akhir(`<p class="salah" role="alert">${h(e.message)}</p><button class="tbl utama penuh" data-a="verif" data-id="${a.id}">Ulangi verifikasi</button>`); }
+}
+function pasangkan(a, kn) {
+  const grup = [...new Map(D.jadwal.filter((j) => hewan(j.hewan)).map((j) => [j.hewan + j.jenis, j])).entries()], c = a.kanal[kn - 1], kini = D.jadwal.find((j) => j.alat === a.id && j.kanal === kn);
+  if (!grup.length) return void lembar(`<div class="badan">${atas(`Pasang relay ${kn}`)}<p>Tambahkan hewannya dulu. Jadwal makan dan minumnya dibuat otomatis, lalu relay ini bisa dipasangkan.</p><button class="tbl utama penuh" data-a="hewan-baru">Tambah hewan</button></div>`);
+  lembar(`<form novalidate>${atas(`Pasang relay ${kn} ke jadwal`)}<fieldset class="pilih"><legend>Relay ini mengeluarkan</legend>${grup.map(([k, j]) => { const x = hewan(j.hewan), s = D.jadwal.filter((q) => q.hewan === j.hewan && q.jenis === j.jenis), p = s.find((q) => q.alat && !(q.alat === a.id && q.kanal === kn)); return `<label class="bergambar"><input type="radio" name="g" value="${k}" ${kini && kini.hewan + kini.jenis === k ? 'checked' : ''}>${foto(x, 'foto s')}<span><b>${j.jenis === 'a' ? 'Minum' : 'Makan'} ${h(x.nama)}</b><small>${s.map((q) => `${W.jam(q.mulai)}–${W.jam(q.selesai)}`).join(', ')}${p ? `. Sekarang di relay ${p.kanal}` : ''}</small></span></label>`; }).join('')}</fieldset>
+   <fieldset class="pilih"><legend>Cara memberi</legend><label><input type="radio" name="cara" value="t" ${kini?.cara === 'k' ? '' : 'checked'}><b>Tunggu perintah</b><small>HP mengingatkan, relay baru menyala setelah kamu tekan tombolnya.</small></label><label><input type="radio" name="cara" value="k" ${kini?.cara === 'k' ? 'checked' : ''}><b>Otomatis</b><small>Relay menyala sendiri saat jendelanya dibuka, walaupun HP mati.</small></label></fieldset>
+   ${c.laju ? '<p class="catatan" id="pl" hidden></p>' : `<div class="isian"><label for="pd">Lama relay menyala</label><div class="satuan"><input id="pd" name="detik" type="number" inputmode="decimal" step="any" min="0.2" max="600" value="${kini?.detik || 3}"><span>detik</span></div><p class="kecil redup">Relay ini belum dikalibrasi, jadi isi sendiri lamanya.</p></div>`}
+   ${pesanSalah}<button class="tbl utama penuh">Simpan</button></form>`, (fd) => {
+    const g = fd.get('g'); if (!g) return 'Pilih dulu hewan dan jenis pemberiannya.';
+    const det = c.laju ? null : Number(fd.get('detik')); if (det !== null && !(det >= .2 && det <= 600)) return 'Lama relay menyala harus antara 0,2 dan 600 detik.';
+    const kena = D.jadwal.filter((j) => j.hewan + j.jenis === g), cara = fd.get('cara'), baru = kena.map((j) => ({ ...j, alat: a.id, kanal: kn, cara, tiap: cara === 'k' && j.cara !== 'k' ? -1 : j.tiap, detik: det ?? j.detik }));
+    if (baru.some((j) => W.lama(j).terpotong)) return 'Porsinya butuh relay menyala lebih dari 10 menit. Kecilkan porsinya di tab Hewan, atau pakai motor yang lebih cepat.';
+    const lain = D.jadwal.find((j) => j.alat === a.id && j.kanal === kn && j.hewan + j.jenis !== g);
+    if (lain) return `Relay ${kn} masih dipakai untuk ${W.kata(lain)} ${hewan(lain.hewan)?.nama}. Lepas dulu dari tab Hewan, lalu ulangi.`;
+    kena.forEach((j, i) => { Object.assign(j, baru[i]); const w = W.jendela(j); if (w.terbuka) P.sudahDiingatkan(j, w); });
+    simpan(); tutup(); kabar(`Relay ${kn} sekarang ${cara === 'k' ? 'otomatis' : 'menunggu perintah'} untuk ${W.kata(kena[0])} ${hewan(kena[0].hewan).nama}.`);
+  });
+  const f = $('#lembar form'), segar = () => { const g = new FormData(f).get('g'), j = D.jadwal.find((q) => q.hewan + q.jenis === g), p = $('#pl', f); if (!p || !j) return; const l = W.lama({ ...j, alat: a.id, kanal: kn }); p.hidden = false; p.textContent = `Relay menyala ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(l.detik)} detik untuk ${W.takar(W.porsi(j), j.jenis)}, dihitung dari kalibrasi.`; };
+  f.oninput = segar; segar();
 }
 function formAlat() {
   const kode = A.kodeBaru();
   lembar(`<form novalidate>${atas('Hubungkan alat')}<div class="isian"><label for="an">Nama alat</label><input id="an" name="nama" maxlength="30" value="${D.alat.length ? 'Alat ' + (D.alat.length + 1) : 'Kandang'}"></div>
    <fieldset class="pilih"><label><input type="radio" name="cr" value="baru" checked><b>Alat baru</b><small>Belum pernah dipasangkan ke HP mana pun.</small></label><label><input type="radio" name="cr" value="ada"><b>Sudah dipakai di HP lain</b><small>Minta kode pasangnya, lalu jadwalnya ikut masuk ke HP ini.</small></label></fieldset>
-   <div data-c="baru" class="isian"><ol class="urut"><li>Rakit alat dan pasang firmware lewat laptop. <a href="pasang.html" target="_blank">Buka panduannya</a></li><li>Salin kode pasang ini.<div class="kode" id="kd">${A.kodeTampil(kode)}</div><button type="button" class="tbl sm" data-a="salin" data-teks="${A.kodeTampil(kode)}">Salin kode</button></li><li>Tekan <b>Simpan alat</b> di bawah, lalu sambungkan HP ke WiFi <b>JamPakan-…</b></li><li>Buka <b>192.168.4.1</b> di browser, pilih WiFi rumah, tempel kodenya, dan simpan.</li><li>Kembali ke internet biasa dan buka aplikasi ini. Tunggu sampai <b>Terhubung</b>.</li></ol></div>
+   <div data-c="baru" class="isian"><ol class="urut"><li>Pasang program ke ESP32 lewat laptop. <a href="pasang.html" target="_blank">Buka panduan langkah demi langkah</a></li><li>Salin kode pasang ini.<div class="kode" id="kd">${A.kodeTampil(kode)}</div><button type="button" class="tbl sm" data-a="salin" data-teks="${A.kodeTampil(kode)}">Salin kode</button></li><li>Tekan <b>Simpan alat</b> di bawah, lalu sambungkan HP ke WiFi <b>JamPakan-…</b></li><li>Buka <b>192.168.4.1</b> di browser, pilih WiFi rumah, tempel kodenya, dan simpan.</li><li>Kembali ke internet biasa dan buka aplikasi ini. Tunggu sampai <b>Terhubung</b>.</li></ol></div>
    <div data-c="ada" class="isian" hidden><label for="kl">Kode pasang</label><input id="kl" name="kode" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx-…"></div>
    <details class="isian"><summary>Server sendiri (opsional)</summary><div class="isian" style="margin-top:12px"><label for="su">Alamat WebSocket MQTT</label><input id="su" name="url" autocapitalize="none" placeholder="wss://…:8884/mqtt"><div class="dua"><input name="user" placeholder="Nama pengguna" autocapitalize="none" aria-label="Nama pengguna"><input name="pass" type="password" placeholder="Kata sandi" aria-label="Kata sandi"></div><p class="kecil redup">Isi server yang sama di halaman setup alat.</p></div></details>
    ${pesanSalah}<button class="tbl utama penuh">Simpan alat</button></form>`, (fd) => {
     const ada = fd.get('cr') === 'ada', k = ada ? A.rapikan(fd.get('kode').split('pasang=').pop()) : kode, url = fd.get('url').trim();
     if (k.length !== 32) return 'Kode pasang harus 32 huruf dan angka. Coba salin ulang.';
+    if (new Set(k).size < 10) return 'Kode ini terlalu mudah ditebak dan bisa sama dengan milik orang lain. Pakai kode yang dibuat aplikasi.';
     if (url && !/^wss?:\/\/[^/]+/.test(url)) return 'Alamat server harus diawali wss://';
     return tambahAlat(k, fd.get('nama').trim() || 'Alat', url && { url, nama: fd.get('user').trim(), sandi: fd.get('pass') });
   });
@@ -337,7 +421,8 @@ function kalibrasi(a, kn) {
   const DET = 5, c = a.kanal[kn - 1];
   lembar(`<form novalidate>${atas(`Kalibrasi relay ${kn}`)}<ol class="urut"><li>Taruh wadah kosong di bawah keluaran pakan atau air.</li><li><button type="button" class="tbl sm utama" id="kj">Nyalakan ${DET} detik</button></li><li><label for="kg">Timbang atau ukur hasilnya.</label><div class="satuan" style="margin-top:7px"><input id="kg" name="g" type="number" inputmode="decimal" step="any" min="0" value="${c.laju ? Math.round(c.laju * DET * 10) / 10 : ''}"><span>g / ml</span></div></li></ol><p class="kecil redup">Setelah ini, lama relay dihitung otomatis dari porsi per ekor dikali jumlah binatang.</p>${pesanSalah}<button class="tbl utama penuh">Simpan kalibrasi</button>${c.laju ? '<button type="button" class="tbl penuh" id="kh">Hapus kalibrasi</button>' : ''}</form>`, (fd) => {
     const g = Number(fd.get('g')); if (!(g > 0)) return 'Isi hasil timbangannya dulu.';
-    c.laju = g / DET; simpan(); tutup(); kabar('Kalibrasi disimpan.');
+    c.laju = g / DET; simpan(); tutup();
+    if (dipakai(a, kn)) kabar('Kalibrasi disimpan.'); else kabar('Kalibrasi disimpan.', { aksi: 'Pasang ke jadwal', saat: () => pasangkan(a, kn) });
   });
   $('#kj').onclick = () => coba(a, { t: 'run', c: kn, ms: DET * 1000 }, `Relay ${kn} menyala ${DET} detik.`);
   if ($('#kh')) $('#kh').onclick = () => { c.laju = 0; simpan(); tutup(); };
@@ -358,7 +443,7 @@ function bunyi() {
 }
 function layarIngat(L) {
   const d = $('#ingat'), banyak = L.length > 1;
-  d.innerHTML = `<div class="badan"><h1>${banyak ? 'Waktunya makan dan minum' : 'Waktunya ' + W.kata(L[0])}</h1>${L.map((j) => { const x = hewan(j.hewan), k = W.kata(j); return `<div class="tempo ${banyak ? 'banyak' : ''}">${foto(x, '')}<div><h2>${h(x.nama)}</h2><p>${banyak ? kapital(k) + ', ' : ''}${x.jumlah} ekor, ${W.takar(W.porsi(j), j.jenis)}</p><p class="redup kecil">Sampai pukul ${W.jam(j.selesai)}</p></div><button class="tbl ${k}" data-a="ingat-beri" data-id="${j.id}">${W.pakaiAlat(j) ? 'Beri' + (banyak ? '' : ' ' + k + ' sekarang') : 'Sudah' + (banyak ? '' : ' diberi')}</button></div>`; }).join('')}<div class="baris rata" style="width:100%"><button class="tbl" data-a="tunda" data-id="${L.map((j) => j.id).join()}">Ingatkan 10 menit lagi</button><button class="tbl polos" data-a="ingat-tutup">Tutup</button></div></div>`;
+  d.innerHTML = `<div class="badan">${banyak ? '' : `<div class="panggung" style="--c:${warna(hewan(L[0].hewan))}"><span class="gelembung">${L[0].jenis === 'a' ? 'Haus!' : 'Lapar!'}</span>${potong(hewan(L[0].hewan))}<div class="mangkuk ${L[0].jenis}">${L[0].jenis === 'a' ? '' : BUTIR}</div></div>`}<h1>${banyak ? 'Waktunya makan dan minum' : 'Waktunya ' + W.kata(L[0])}</h1>${L.map((j) => { const x = hewan(j.hewan), k = W.kata(j); return `<div class="tempo ${banyak ? 'banyak' : ''}">${banyak ? foto(x, '') : ''}<div><h2>${h(x.nama)}</h2><p>${banyak ? kapital(k) + ', ' : ''}${x.jumlah} ekor, ${W.takar(W.porsi(j), j.jenis)}</p><p class="redup kecil">Sampai pukul ${W.jam(j.selesai)}</p></div><button class="tbl ${k}" data-a="ingat-beri" data-id="${j.id}">${W.pakaiAlat(j) ? 'Beri' + (banyak ? '' : ' ' + k + ' sekarang') : 'Sudah' + (banyak ? '' : ' diberi')}</button></div>`; }).join('')}<div class="baris rata" style="width:100%"><button class="tbl" data-a="tunda" data-id="${L.map((j) => j.id).join()}">Ingatkan 10 menit lagi</button><button class="tbl polos" data-a="ingat-tutup">Tutup</button></div></div>`;
   if (!d.open) d.showModal();
 }
 function periksaPengingat() {
@@ -377,7 +462,7 @@ async function mintaNotif() {
 const LAYAR = { hari: layarHari, hewan: layarHewan, vaksin: layarVaksin, dokter: () => layarDokter(), alat: layarAlat };
 function gambarNav() {
   const telat = D.vaksin.some((v) => v.tgl && hewan(v.hewan) && W.selisihHari(v.tgl) <= 0);
-  $('#nav').innerHTML = TAB.map(([k, n]) => `<button data-a="tab" data-t="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[k]}</svg>${n}${k === 'vaksin' && telat ? '<i class="titik" role="img" aria-label="Ada vaksin yang jatuh tempo"></i>' : ''}</button>`).join('');
+  $('#nav').innerHTML = TAB.map(([k, n]) => `<button data-a="tab" data-t="${k}" ${k === tab ? 'aria-current="page"' : ''}><i class="pil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ikon[k]}</svg></i>${n}${k === 'vaksin' && telat ? '<i class="titik" role="img" aria-label="Ada vaksin yang jatuh tempo"></i>' : ''}</button>`).join('');
 }
 function gambar() {
   gambarNav();
@@ -420,6 +505,7 @@ const AKSI = {
   'alat-baru': formAlat, 'alat-atur': (e) => aturAlat(alat(e.id)),
   'alat-hapus': async (e) => { if (!(await tanya('Lepas alat ini?', 'Alatnya tetap menjalankan jadwal terakhir. Untuk menghentikannya, cabut listriknya atau hapus jadwalnya dulu.', 'Lepas', true))) return; D.alat = D.alat.filter((a) => a.id !== e.id); D.jadwal.forEach((j) => { if (j.alat === e.id) Object.assign(j, { alat: null, kanal: 0 }); }); simpan(); tutup(); A.hubungkan(); },
   tes: (e) => coba(alat(e.id), { t: 'run', c: Number(e.k), ms: 2000 }, `Relay ${e.k} menyala 2 detik.`), kalibrasi: (e) => kalibrasi(alat(e.id), Number(e.k)),
+  cek: (e) => cekRelay(alat(e.id), Number(e.k)), verif: (e) => verifRelay(alat(e.id)), pasangkan: (e) => pasangkan(alat(e.id), Number(e.k)), 'pandu-tutup': (e) => { alat(e.id).pandu = false; simpan(); },
   stop: (e) => coba(alat(e.id), { t: 'stop' }, 'Semua relay mati. Jadwal otomatis dijeda sampai kamu lanjutkan.'), lanjut: (e) => coba(alat(e.id), { t: 'pause', v: 0 }, 'Jadwal otomatis jalan lagi.'),
   ambil: (e) => A.sinkron(alat(e.id), 'ambil'), kirim: (e) => A.sinkron(alat(e.id), 'kirim'),
   salin: async (e, b) => { try { await navigator.clipboard.writeText(e.teks); const t = b.textContent; b.textContent = 'Tersalin'; setTimeout(() => { b.textContent = t; }, 1800); } catch { kabar('Tidak bisa menyalin otomatis. Tekan lama teksnya untuk menyalin.', { galat: true }); } },

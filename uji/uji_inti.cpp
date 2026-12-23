@@ -88,6 +88,31 @@ int main() {
     maju(m, i, 600); i.picu(1, 2); maju(m, i, 3); CEK(m.nyalaKe[1] == 2, "jalan lagi setelah jeda"); maju(m, i, 700); i.picu(1, 2); maju(m, i, 3); CEK(m.nyalaKe[1] == 2, "batas per jendela");
     ke(m, i, 0, 13, 0); i.picu(1, 2); maju(m, i, 1); CEK(m.nyalaKe[1] == 2, "di luar jendela diabaikan");
   }
+  {  // banyak pengguna di server yang sama: perintah satu orang dikirim ke SEMUA alat, hanya alatnya sendiri yang menyala
+    const char *H = "abcdefghjkmnpqrstvwxyz0123456789"; 
+#ifdef ESP32
+    const int N = 12;  // memori ESP32 terbatas
+#else
+    const int N = 60;
+#endif
+   
+    std::vector<Tiruan *> m; std::vector<Inti *> i;
+    for (int a = 0; a < N; a++) { std::string k; for (int b = 0; b < 32; b++) k += H[rand() & 31]; m.push_back(new Tiruan); m[a]->dasar = RABU; i.push_back(new Inti(*m[a])); i[a]->pakaiKode(k); i[a]->mulai(); }
+    int benar = 0, nyasar = 0;
+    for (int a = 0; a < N; a++) for (int kn = 1; kn <= 4; kn++) {
+      std::vector<uint8_t> o; i[a]->bungkus("cmd", "{\"n\":\"p" + std::to_string(a * 9 + kn) + "\",\"ts\":" + std::to_string(m[a]->epoch()) + ",\"t\":\"run\",\"c\":" + std::to_string(kn) + ",\"ms\":900}", o);
+      for (int b = 0; b < N; b++) { i[b]->terima(o.data(), o.size()); i[b]->detak(); for (int r = 1; r <= 4; r++) if (m[b]->r[r]) { if (a == b && r == kn) benar++; else nyasar++; } }
+      for (int b = 0; b < N; b++) maju(*m[b], *i[b], 2);
+    }
+    CEK(benar == N * 4, "relay pemiliknya menyala"); printf("%d alat di satu server: %d relay yang benar menyala, %d relay lain\n", N, benar, nyasar); for (int a = 0; a < N; a++) { delete i[a]; delete m[a]; } CEK(nyasar == 0, "tidak ada relay orang lain yang ikut menyala");
+  }
+  {  // alamat kebetulan sama, kunci berbeda: tetap ditolak. Kode karangan tidak diterima
+    Tiruan m, n; m.dasar = n.dasar = RABU; Inti i(m), x(n); std::string k = Inti::rapikanKode(KODE), l = k; l[31] = l[31] == 'q' ? 'r' : 'q';
+    CEK(i.pakaiKode(k) && x.pakaiKode(l) && i.id() == x.id() && i.id().size() == 12, "dua kode dengan alamat sama"); i.mulai(); x.mulai();
+    perintah(m, i, "\"t\":\"run\",\"c\":2,\"ms\":3000"); std::vector<uint8_t> o; x.bungkus("cmd", "{\"n\":\"q1\",\"ts\":" + std::to_string(m.epoch()) + ",\"t\":\"stop\"}", o); i.terima(o.data(), o.size()); i.detak();
+    CEK(m.r[2] && !n.r[2], "alamat sama pun tidak bisa saling memerintah");
+    CEK(!x.pakaiKode(std::string(32, '1')) && !x.pakaiKode("12341234123412341234123412341234") && x.id() == i.id(), "kode karangan ditolak");
+  }
   {  // keamanan: perintah palsu, diputar ulang, kedaluwarsa, terlalu lama
     Tiruan m; m.dasar = RABU; Inti i(m); i.pakaiKode(KODE); i.mulai(); Tiruan m2; m2.dasar = RABU; Inti x(m2); x.pakaiKode("abcd2345-0123456789abcdefghjkmnpr");
     std::string s = "{\"n\":\"z\",\"ts\":" + std::to_string(m.epoch()) + ",\"t\":\"run\",\"c\":1,\"ms\":3000}"; std::vector<uint8_t> o; x.bungkus("cmd", s, o); i.terima(o.data(), o.size()); maju(m, i, 1); CEK(!m.r[1], "kode salah ditolak");

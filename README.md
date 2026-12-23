@@ -23,18 +23,35 @@ HP  --(MQTT, terkunci AES-256)-->  perantara umum  -->  ESP32  -->  relay  -->  
 ```
 
 - Jadwal disimpan di ESP32, jadi tetap jalan walaupun HP mati atau internet putus. Jamnya diambil dari internet saat alat menyala.
-- Perintah dan jadwal dikunci dengan kode pasang yang hanya ada di HP dan alat. Perantara umum (EMQX dan HiveMQ) hanya melihat data acak. Perintah palsu, basi, atau diputar ulang ditolak.
 - Pengaman: relay mati saat alat baru menyala, sekali jalan paling lama 10 menit, tidak memberi dua kali setelah listrik padam, dan ada tombol berhenti yang juga menjeda jadwal otomatis.
 - Bisa memakai server MQTT sendiri. Isi alamatnya di aplikasi dan di halaman setup alat.
+
+## Relay tidak bertabrakan dengan pengguna lain
+
+Semua pengguna memakai perantara umum yang sama (EMQX dan HiveMQ), jadi tiap alat dipisahkan dua lapis:
+
+1. **Alamat sendiri.** Aplikasi membuat kode pasang acak 32 karakter untuk tiap alat. Dua belas karakter pertamanya menjadi alamat alat. Dengan sejuta alat, peluang ada dua alamat yang sama sekitar 1 banding 2,3 juta.
+2. **Kunci sendiri.** Perintah dan jadwal dikunci AES-256-GCM dengan kunci dari seluruh kode. Kalau alamatnya kebetulan sama pun, ESP32 menolak perintah yang kuncinya berbeda. Perintah basi atau yang diputar ulang juga ditolak. Perantara hanya melihat data acak.
+
+Pengguna bisa membuktikannya sendiri dari tab **Alat**, tombol **Verifikasi**. Tesnya mengirim sapaan dengan kunci asing ke alamat alat itu dan memastikan alatnya diam, tanpa menyalakan relay. Aplikasi juga memperingatkan kalau satu kode dipakai dua ESP32, atau satu relay dipakai dua hewan.
+
+| Tes | Hasil |
+|---|---|
+| 60 alat di satu server, 240 perintah, tiap perintah dikirim ke semua alat (`uji/uji_inti.cpp`) | 240 relay yang benar menyala, 0 relay lain |
+| Dua kode dengan alamat yang sengaja disamakan | Tidak bisa saling memerintah |
+| 2 juta kode dibuat dengan cara yang sama seperti aplikasi (`uji/uji_unik.mjs`) | 0 alamat kembar |
+
+Batasnya: siapa pun yang punya kode pasang bisa memerintah relaynya. Jangan bagikan kode ke orang yang tidak dipercaya, dan pakai satu kode hanya untuk satu ESP32.
 
 ## Isi folder
 
 | Folder | Isi |
 |---|---|
-| `js/` | Aplikasi. `waktu.js` menghitung jendela, `alat.js` berbicara dengan alat, `pengingat.js` mengurus ntfy dan kalender |
+| `js/` | Aplikasi. `waktu.js` menghitung jendela, `alat.js` berbicara dengan alat, `pengingat.js` mengurus ntfy dan kalender, `pemandangan.js` menggambar kandang |
+| `pasang.html` | Panduan pasang relay. Gambar kabelnya dibuat `js/kabel.js` |
 | `firmware/JamPakan/` | Firmware ESP32. `inti.h` berisi jadwal dan pengaman relay |
 | `firmware/bin/` | Firmware siap pasang yang dipakai `pasang.html` |
-| `uji/` | Tes inti firmware (`uji/jalankan.sh`) dan alat tiruan untuk mencoba tanpa ESP32 |
+| `uji/` | Tes inti firmware (`uji/jalankan.sh`), tes panduan kabel (`uji/uji_panduan.mjs`), tes kode kembar (`uji/uji_unik.mjs`), dan alat tiruan untuk mencoba tanpa ESP32 |
 | `data/dokter.json` | Daftar dokter hewan |
 
 Kalau isi aplikasi diubah, naikkan angka pada `NAMA` di `sw.js`.
@@ -50,7 +67,7 @@ Tidak wajib, karena `pasang.html` sudah menyediakan yang siap pakai. Di Arduino 
 
 ## Status uji
 
-Sudah diuji: inti firmware (50 tes, di PC dan di emulator ESP32), serta alur HP ke relay di peramban lewat server MQTT lokal dan alat tiruan yang menjalankan inti firmware yang sama.
+Sudah diuji: inti firmware (55 tes, di PC dan di emulator ESP32), kecocokan nomor kaki di panduan dengan firmware, serta alur HP ke relay di peramban, termasuk dua pengguna di satu server, lewat server MQTT lokal dan alat tiruan yang menjalankan inti firmware yang sama.
 
 Belum diuji: ESP32, relay, dan WiFi sungguhan, pemasangan lewat USB, perantara MQTT umum, ntfy.sh, serta HP fisik. Coba dulu tanpa beban, lalu awasi beberapa hari sebelum hewan ditinggal.
 
@@ -58,4 +75,4 @@ Belum diuji: ESP32, relay, dan WiFi sungguhan, pemasangan lewat USB, perantara M
 
 - Dokter hewan: [Overture Maps Foundation](https://overturemaps.org), rilis 2026-12-16 (CDLA Permissive 2.0 dan Apache 2.0), sudah disaring dan diringkas. Bisa ada tempat yang sudah tutup atau nomor yang berganti.
 - Peta: © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright).
-- [Leaflet](https://leafletjs.com), [Eclipse Paho](https://eclipse.dev/paho/), [ESP Web Tools](https://esphome.github.io/esp-web-tools/), [ArduinoJson](https://arduinojson.org), dan huruf [Barlow](https://github.com/jpt/barlow).
+- [Leaflet](https://leafletjs.com), [Eclipse Paho](https://eclipse.dev/paho/), [ESP Web Tools](https://esphome.github.io/esp-web-tools/), [ArduinoJson](https://arduinojson.org), serta huruf [Barlow](https://github.com/jpt/barlow) dan [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License).
