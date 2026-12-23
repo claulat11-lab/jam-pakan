@@ -118,3 +118,5 @@ C.bab.forEach((b, i) => { const li = document.createElement('li'), k = document.
 $('#naskah').innerHTML = C.bab.map((b) => `<h3>${b.judul}</h3><p>${Object.values(C.kalimat).filter((k) => k.a >= b.a && k.a < b.z).map((k) => k.teks).join(' ')}</p>`).join('');
 muatLayar(); ukur(); tampil(); maju(); Promise.all(['500 20px Fredoka', '600 20px Fredoka', '500 20px Barlow', '600 20px Barlow'].map((f) => document.fonts.load(f))).then(() => { ubah = true; }); requestAnimationFrame(bingkai);
 if (new URLSearchParams(location.search).has('uji')) window.uji = { st, S, C, HENTI, pindah, putar, jeda, suara };
+// Tahun di kredit ikut tahun berjalan.
+for (const e of document.querySelectorAll('.kredit .thn')) e.textContent = Math.max(2026, new Date().getFullYear());

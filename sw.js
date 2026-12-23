@@ -1,5 +1,5 @@
 // Utamakan versi terbaru dari internet, pakai simpanan kalau sedang offline.
-const NAMA = 'jam-pakan-3';
+const NAMA = 'jam-pakan-4';
 const ISI = ['./', 'index.html', 'gaya.css', 'manifest.webmanifest', 'js/app.js', 'js/pemandangan.js', 'js/kabel.js', 'js/pasang.js', 'pasang.html', 'pasang.css', 'js/simpanan.js', 'js/hewan.js', 'js/waktu.js', 'js/alat.js', 'js/pengingat.js', 'js/dokter.js', 'lib/paho-mqtt-min.js', 'lib/leaflet.js', 'lib/leaflet.css', 'data/dokter.json',
   'font/fredoka-latin-500-normal.woff2', 'font/fredoka-latin-600-normal.woff2', 'font/barlow-latin-400-normal.woff2', 'font/barlow-latin-500-normal.woff2', 'font/barlow-latin-600-normal.woff2',
   'img/ikon-192.png', ...['kucing', 'anjing', 'ayam', 'bebek', 'burung', 'ikan', 'kelinci', 'hamster', 'kambing', 'domba', 'sapi', 'kuda', 'kurakura', 'reptil', 'lainnya'].flatMap((j) => [`img/${j}.svg`, `img/lepas/${j}.svg`]),

@@ -535,3 +535,5 @@ setInterval(() => { if (!document.hidden) A.sapa(); }, 25000);
 await rute();
 A.hubungkan(); P.sinkronNtfy(); periksaPengingat();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Tahun di kredit ikut tahun berjalan.
+for (const e of document.querySelectorAll('.kredit .thn')) e.textContent = Math.max(2026, new Date().getFullYear());

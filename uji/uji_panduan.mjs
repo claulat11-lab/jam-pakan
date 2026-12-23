@@ -38,4 +38,5 @@ const { KABEL, RAKIT } = await import('../video/rakitan.js');
 for (const k of [...kabelRelay(RAKIT), ...kabelBeban(RAKIT)]) cek(KABEL[k.id]?.dari === k.dari && KABEL[k.id]?.ke === k.ke, `video: kabel ${k.dari} ke ${k.ke} sama dengan panduan`);
 const henti = [...baca('video/pemutar.js').matchAll(/\['([\w-]+)', '[^']+'(?:, 1)?\]/g)].map((x) => x[1]).filter((x) => !/^\d/.test(x));
 cek(henti.length === 15, 'video: 15 langkah yang bisa dicoba'); for (const id of henti) cek(id in C.saat, `video: kejadian ${id} ada di cerita`);
+for (const f of ['index.html', 'pasang.html', 'video.html']) cek(/<footer class="kredit">.*CLTH.*href="https:\/\/github\.com\/claulat11-lab"/.test(baca(f)), f + ': ada kredit di bawah');
 console.log(`${lolos} lolos, ${gagal} gagal`); process.exit(gagal ? 1 : 0);

@@ -1,7 +1,8 @@
 /* Halaman panduan pasang relay */
 :root{--k-gnd:#5E6B66}
 @media (prefers-color-scheme:dark){:root{--k-gnd:#A9B8B1}}
-.panduan main{max-width:680px;margin:0 auto;padding:22px 16px calc(110px + env(safe-area-inset-bottom));display:block}
+.panduan main{max-width:680px;margin:0 auto;padding:22px 16px 22px;display:block}
+.panduan{--ruang:calc(80px + env(safe-area-inset-bottom))}
 .jalur{position:sticky;top:0;z-index:20;background:var(--dasar);display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;padding-top:env(safe-area-inset-top);max-width:1120px;margin:0 auto}
 .jalur>a{display:grid;place-items:center;height:56px;font-size:24px;text-decoration:none;color:var(--tinta)}
 .jalur summary{min-height:56px;display:flex;align-items:center;gap:10px;padding-right:16px;cursor:pointer;font-weight:600;list-style:none}
@@ -93,7 +94,7 @@
 .soalan{display:grid;gap:8px}
 .duaan{display:grid;gap:12px}
 @media (min-width:920px){
- .panduan main{max-width:1000px;margin:0 auto;padding:36px 32px 120px}
+ .panduan main{max-width:1000px;margin:0 auto;padding:36px 32px}
  .tahap>:not(.bagan):not(.duaan){max-width:680px}
  .tahap>header{margin:0;padding:26px 190px 26px 36px;min-height:150px;border-radius:28px;max-width:none!important}.tahap>header img{right:28px;width:146px;height:146px}.tahap h1{font-size:34px}
  .bagan{grid-template-columns:440px minmax(0,1fr);gap:28px;align-items:start}
@@ -104,7 +105,7 @@
  @page{margin:14mm}
  .jalur,.kaki-hal,.tanpa-cetak{display:none!important}
  body{background:#fff}
- .panduan main{max-width:none;padding:0}
+ .panduan main{max-width:none;padding:0;min-height:0}.kredit{height:auto;padding:14px 0 0}
  .tahap[hidden]{display:grid!important}
  .tahap{padding-bottom:22px;break-inside:auto}
  .tahap>header{margin:0;border-radius:18px;min-height:0;padding:12px 100px 12px 18px;break-inside:avoid;break-after:avoid}.tahap>header img{width:76px;height:76px;right:14px;bottom:0}.tahap h1{font-size:24px}

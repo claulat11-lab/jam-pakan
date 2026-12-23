@@ -13,7 +13,7 @@
  --mlm:#162B3E;--sng:#2C4C42;--teks-jagung:#F5C557;--air:#3F83DD;--teks-air:#8DBDF7;--daun:#3E9A6B;--bata:#F0896F;--bata-muda:#452218;--utama:#F5B82E;--di-utama:#2B2205}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--dasar);color:var(--tinta);font:400 17px/1.5 var(--badan);min-height:100dvh}
+body{margin:0;background:var(--dasar);color:var(--tinta);font:400 17px/1.5 var(--badan);min-height:100dvh;--kredit:52px;--ruang:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3,p,ul,ol,dl,dd,fieldset,legend{margin:0;padding:0;border:0}
 ul{list-style:none}
 h1{font:600 31px/1.12 var(--judul);letter-spacing:-.01em;text-wrap:balance}
@@ -29,7 +29,7 @@ main:focus{outline:0}
 .redup{color:var(--redup)}.kecil{font-size:15px;line-height:1.45}.salah{color:var(--bata);font-weight:500}
 .angka{font-variant-numeric:tabular-nums}
 
-main{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));display:grid;gap:26px;grid-template-columns:minmax(0,1fr);align-content:start}
+main{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 26px;min-height:calc(100dvh - var(--kredit) - var(--ruang));display:grid;gap:26px;grid-template-columns:minmax(0,1fr);align-content:start}
 .kepala{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .kepala .jamkini{font:500 20px/1 var(--judul);font-variant-numeric:tabular-nums;color:var(--redup)}
 .sek{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -158,7 +158,7 @@ nav .titik{position:absolute;top:8px;left:calc(50% + 9px);width:10px;height:10px
 .pita-kabar{border-radius:14px;padding:13px 16px;background:var(--daun);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:500}
 .pita-kabar.jalan{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:890;max-width:640px;margin:0 auto;border-radius:18px;box-shadow:0 8px 24px rgb(0 0 0/.3);flex-wrap:nowrap;min-height:68px}
 .pita-kabar.jalan .tbl{flex:none}
-body:has(.pita-kabar.jalan) #kabar{bottom:calc(158px + env(safe-area-inset-bottom))}body:has(.pita-kabar.jalan) main{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+body:has(.pita-kabar.jalan) #kabar{bottom:calc(158px + env(safe-area-inset-bottom))}body:has(.pita-kabar.jalan){--ruang:calc(160px + env(safe-area-inset-bottom))}
 .pita-kabar.perhatian{background:var(--bata-muda);color:var(--tinta)}
 .pita-kabar.vaksin{background:var(--kertas);color:var(--tinta);flex-wrap:nowrap;justify-content:flex-start}.pita-kabar.vaksin span{flex:1}.pita-kabar.vaksin .tbl{border-color:var(--garis)}
 .pita-kabar .tbl{background:var(--kertas);color:var(--tinta);border-color:transparent}
@@ -278,7 +278,8 @@ input::-webkit-inner-spin-button{display:none}
 @media (min-width:920px){
  nav{inset:0 auto 0 0;width:108px;flex-direction:column;justify-content:flex-start;border:0;border-right:1px solid var(--garis);padding-top:20px}
  nav button{flex:none;max-width:none;min-height:82px;font-size:14px}
- main{max-width:1080px;margin-left:max(108px,calc(50vw - 486px));padding:36px 32px 60px}
+ main{max-width:1080px;margin-left:max(108px,calc(50vw - 486px));padding:36px 32px 30px}
+ body{--ruang:14px}body:not(.panduan) .kredit{max-width:1080px;margin-left:max(108px,calc(50vw - 486px))}
  .kolom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
  .kandang,.spanduk{margin:0}.langit{height:380px;border-radius:30px 30px 0 0}.langit header{inset:28px 34px auto}.langit h1{font-size:38px}.jamkini{font-size:20px}
  .barisan .teman,.barisan.n4 .teman,.barisan.n5 .teman{width:136px}.barisan .sorot img{width:216px}
@@ -290,6 +291,8 @@ input::-webkit-inner-spin-button{display:none}
  #kabar{bottom:24px}
 }
 .kolom{display:grid;gap:14px}
+.kredit{height:calc(var(--kredit) + var(--ruang));padding:0 16px var(--ruang);display:flex;align-items:center;justify-content:center;gap:4px 14px;font-size:15px;color:var(--redup)}
+.kredit a{color:inherit;padding:12px 0}
 .karung .tonton{display:block;width:max-content;max-width:100%;margin:6px auto -10px;color:inherit;font-weight:600;padding:12px 10px;text-align:center}
 .tautan{display:grid;justify-items:start}.tautan a{padding:11px 0}
 @media (min-width:920px){.kolom{gap:16px}}

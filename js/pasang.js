@@ -236,3 +236,5 @@ addEventListener('afterprint', () => { mencetak = false; terbuka.forEach((d) => 
 
 buka(true);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Tahun di kredit ikut tahun berjalan.
+for (const e of document.querySelectorAll('.kredit .thn')) e.textContent = Math.max(2026, new Date().getFullYear());

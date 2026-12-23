@@ -71,6 +71,9 @@ summary { font: 600 20px Fredoka, sans-serif; cursor: pointer; padding: 10px 0; 
 #naskah { max-width: 68ch; } #naskah h3 { font: 600 18px Fredoka, sans-serif; margin: 18px 0 4px; } #naskah p { margin: 0; }
 .ket { color: var(--redup); max-width: 68ch; }
 
+.kredit { display: flex; align-items: center; justify-content: center; gap: 4px 14px; padding: 6px 16px max(18px, env(safe-area-inset-bottom)); color: var(--redup); font-size: 15px; }
+.kredit a { padding: 12px 0; }
+
 /* Layar penuh. Kelas "miring" dipakai kalau HP tidak bisa memutar layarnya sendiri. */
 .pemutar.penuh { position: fixed; inset: 0; z-index: 50; border-radius: 0; background: #000; margin: 0; }
 .pemutar.penuh .dalam { position: absolute; inset: 0; display: grid; place-items: center; }
