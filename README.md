@@ -48,6 +48,12 @@ Tidak wajib, karena `pasang.html` sudah menyediakan yang siap pakai. Di Arduino 
 1. Buka **Settings**, lalu **Pages**.
 2. Pada **Source** pilih **Deploy from a branch**, branch **main**, folder **/ (root)**, lalu simpan.
 
+## Status uji
+
+Sudah diuji: inti firmware (50 tes, di PC dan di emulator ESP32), serta alur HP ke relay di peramban lewat server MQTT lokal dan alat tiruan yang menjalankan inti firmware yang sama.
+
+Belum diuji: ESP32, relay, dan WiFi sungguhan, pemasangan lewat USB, perantara MQTT umum, ntfy.sh, serta HP fisik. Coba dulu tanpa beban, lalu awasi beberapa hari sebelum hewan ditinggal.
+
 ## Sumber data dan komponen
 
 - Dokter hewan: [Overture Maps Foundation](https://overturemaps.org), rilis 2026-12-16 (CDLA Permissive 2.0 dan Apache 2.0), sudah disaring dan diringkas. Bisa ada tempat yang sudah tutup atau nomor yang berganti.
